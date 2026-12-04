@@ -142,4 +142,58 @@ void main() {
       await tester.runAsync(() => capturePreview(tester, 'chat'));
     },
   );
+  testWidgets('authors delete their own posts from the conversation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = CommunityStore(persistDemo: false);
+    addTearDown(store.dispose);
+    await tester.pumpWidget(SkillSproutApp(store: store));
+    await tester.pumpAndSettle();
+    await store.enterDemo('Jordan');
+    await store.join('crochet', true);
+    await store.publish('crochet', 'Not mine', 'Hello', 'Question');
+    await store.signOut();
+    await store.enterDemo('Abigail');
+    await store.join('crochet', true);
+    await store.publish('crochet', 'Oops, wrong photo', 'Ignore me', 'Project');
+    await tester.pumpAndSettle();
+
+    Future<void> open(String title) async {
+      await tester.scrollUntilVisible(
+        find.text(title),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text(title));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+    }
+
+    // Someone else's post has no delete button.
+    await open('Not mine');
+    expect(find.byTooltip('Delete post'), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    await open('Oops, wrong photo');
+    await tester.tap(find.byTooltip('Delete post'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep post'));
+    await tester.pumpAndSettle();
+    expect(store.posts.any((p) => p['title'] == 'Oops, wrong photo'), isTrue);
+
+    await tester.tap(find.byTooltip('Delete post'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete post'));
+    await tester.pumpAndSettle();
+    expect(store.posts.any((p) => p['title'] == 'Oops, wrong photo'), isFalse);
+    expect(find.text('Post deleted.'), findsOneWidget);
+    expect(find.text('Oops, wrong photo'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

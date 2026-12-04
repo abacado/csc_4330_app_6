@@ -1785,6 +1785,43 @@ class _PostDetailState extends State<PostDetail> {
     }
   }
 
+  Future<void> _delete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this post?'),
+        content: const Text(
+          'The post and its replies will be removed for everyone. '
+          "This can't be undone.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep post'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete post'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.store.deletePost('${widget.post['id']}');
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(const SnackBar(content: Text('Post deleted.')));
+    } catch (e) {
+      if (mounted) {
+        showError(context, e);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.store,
@@ -1792,6 +1829,8 @@ class _PostDetailState extends State<PostDetail> {
       final store = widget.store;
       final text = Theme.of(context).textTheme;
       final replies = store.replies(widget.post['id']);
+      final mine =
+          store.signedIn && widget.post['author_id'] == store.userId;
       return AppFrame(
         store: store,
         showNav: false,
@@ -1825,6 +1864,14 @@ class _PostDetailState extends State<PostDetail> {
                         }
                       },
                     ),
+                    if (mine) ...[
+                      const SizedBox(width: 8),
+                      SoftIconButton(
+                        icon: Icons.delete_outline_rounded,
+                        tooltip: 'Delete post',
+                        onPressed: _busy ? null : _delete,
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 20),

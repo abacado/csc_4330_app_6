@@ -274,4 +274,24 @@ void main() {
     expect(store.listingPhoto(item), isNotNull);
     expect(store.listingPhoto(store.listings.last), isNull);
   });
+
+  test('only the author can delete a post, and its replies go with it', () async {
+    final store = CommunityStore(persistDemo: false);
+    addTearDown(store.dispose);
+    await store.initialize();
+    await store.enterDemo('Abigail');
+    await store.join('crochet', true);
+    await store.publish('crochet', 'Granny squares', 'Tips?', 'Question');
+    final id = store.posts.first['id'] as String;
+    await store.signOut();
+    await store.enterDemo('Jordan');
+    await store.join('crochet', true);
+    await store.reply(id, 'Use a bigger hook');
+    await expectLater(store.deletePost(id), throwsStateError);
+    await store.signOut();
+    await store.enterDemo('Abigail');
+    await store.deletePost(id);
+    expect(store.posts.where((p) => p['id'] == id), isEmpty);
+    expect(store.replies(id), isEmpty);
+  });
 }

@@ -57,6 +57,8 @@ for reference but are not linked into the community MVP.
    `202612040004_gear_listings.sql` (Gear tab), and
    `202612040005_gear_photos.sql` (the public `gear-photos` Storage bucket).
    Until the gear scripts run, the Gear tab shows a setup notice.
+   Last, run `202612040006_delete_posts.sql` so authors can delete their own
+   posts. Without it, deleting a post shows a notice naming this script.
 3. From the project Connect dialog or API settings, copy the project URL and
    publishable key (the legacy anon key also works). Never use a secret or
    service-role key in Flutter or in GitHub build variables.

@@ -28,7 +28,8 @@ and teammate handoff notes. No custom server is required.
 - Browse, search, join, and leave 24 hobby communities.
 - Community feed with all-community and joined-community views.
 - Publish projects, questions, and meetup suggestions as text posts.
-- Read and add replies; profile display name and bio editing.
+- Read and add replies; authors can delete their own posts; profile display
+  name and bio editing.
 - People tab: send, accept, and decline connection requests.
 - Private one-to-one messages between connected members.
 - Experience levels per community (Interested to Mentor), shown on posts.

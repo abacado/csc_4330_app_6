@@ -498,6 +498,35 @@ class CommunityStore extends ChangeNotifier {
     await _save();
   }
 
+  /// Deletes one of the member's own posts along with its replies.
+  Future<void> deletePost(String postId) async {
+    _requireUser();
+    final post = posts.firstWhere(
+      (p) => p['id'] == postId,
+      orElse: () => throw StateError('This post no longer exists.'),
+    );
+    if (post['author_id'] != userId) {
+      throw StateError('Only the author can delete this post.');
+    }
+    if (isCloud) {
+      // Replies go with the post (on delete cascade). An empty result means
+      // the delete policy is missing, so say how to fix it.
+      final deleted = await client!
+          .from('community_posts')
+          .delete()
+          .eq('id', postId)
+          .select('id');
+      if (deleted.isEmpty) {
+        throw StateError(
+          'Run the 202612040006_delete_posts migration to allow deleting posts.',
+        );
+      }
+    }
+    posts.removeWhere((p) => p['id'] == postId);
+    comments.removeWhere((c) => c['post_id'] == postId);
+    await _save();
+  }
+
   Future<void> reply(String postId, String body) async {
     _requireUser();
     if (body.trim().isEmpty) throw ArgumentError('Write a reply first.');
