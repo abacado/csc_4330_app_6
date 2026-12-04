@@ -26,10 +26,10 @@ Future<void> capturePreview(WidgetTester tester, String name) async {
 void main() {
   setUpAll(() async {
     if (const bool.fromEnvironment('CAPTURE_PREVIEWS')) {
-      for (final name in ['DMSans', 'Fraunces']) {
+      for (final name in ['Bricolage']) {
         await (FontLoader(
           name,
-        )..addFont(rootBundle.load('assets/fonts/$name.ttf'))).load();
+        )..addFont(rootBundle.load('assets/fonts/BricolageGrotesque.ttf'))).load();
       }
       await (FontLoader(
         'MaterialIcons',

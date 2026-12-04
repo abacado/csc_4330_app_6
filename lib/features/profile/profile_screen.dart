@@ -82,7 +82,7 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       LevelBadge(h.level),
                       const SizedBox(width: 4),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         color: AppColors.inkMuted,
                       ),
@@ -156,7 +156,7 @@ class _Group extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: const BorderSide(color: AppColors.line),
+          side: BorderSide(color: AppColors.line),
         ),
         child: Column(
           children: [
@@ -176,8 +176,8 @@ class _AccountRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.color = AppColors.ink,
-  });
+    Color? color,
+  }) : color = color ?? const Color(0xFF18211B);
 
   final IconData icon;
   final String label;

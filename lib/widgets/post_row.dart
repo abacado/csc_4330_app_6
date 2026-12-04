@@ -67,7 +67,7 @@ class PostRow extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 15,
                   color: AppColors.inkMuted,

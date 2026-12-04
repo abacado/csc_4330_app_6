@@ -168,7 +168,7 @@ class _GuideTab extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.forum_outlined, color: AppColors.moss, size: 22),
+              Icon(Icons.forum_outlined, color: AppColors.moss, size: 22),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -312,7 +312,7 @@ class _MentorTab extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.workspace_premium_outlined,
                   color: AppColors.clay,
                 ),

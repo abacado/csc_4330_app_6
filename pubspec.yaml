@@ -62,12 +62,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   fonts:
-    - family: DMSans
+    - family: Bricolage
       fonts:
-        - asset: assets/fonts/DMSans.ttf
-    - family: Fraunces
-      fonts:
-        - asset: assets/fonts/Fraunces.ttf
+        - asset: assets/fonts/BricolageGrotesque.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

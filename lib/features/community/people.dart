@@ -68,7 +68,7 @@ class _PeoplePageState extends State<PeoplePage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 22),
-          Text(title.toUpperCase(), style: eyebrowStyle),
+          Text(title, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 10),
           if (ids.isEmpty)
             Text(
@@ -95,7 +95,7 @@ class _PeoplePageState extends State<PeoplePage> {
           child: ListView(
             padding: pagePadding(context, nav: true),
             children: [
-              Text('People', style: text.headlineSmall),
+              Text('People', style: packetType(44)),
               const SizedBox(height: 6),
               Text(
                 'Connect with members, then message them privately.',
