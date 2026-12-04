@@ -192,7 +192,8 @@ class CommunityStore extends ChangeNotifier {
             password: password,
           );
     if (response.session == null) {
-      return 'Check your email to confirm your account, then sign in.';
+      return 'If you receive a confirmation email, follow the link before '
+          'signing in. If you already have an account, try signing in.';
     }
     userId = response.user!.id;
     await refresh();

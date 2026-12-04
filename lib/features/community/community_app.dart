@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/community_style.dart';
 import '../../models/hobby.dart';
@@ -157,6 +158,45 @@ class _CommunityRootState extends State<CommunityRoot> {
 // Welcome / sign in
 // ---------------------------------------------------------------------------
 
+String _accountErrorMessage(Object error, {required bool create}) {
+  if (error is AuthRetryableFetchException) {
+    return 'Could not reach the account service. Check your connection and try again.';
+  }
+  if (error is AuthException) {
+    final message = switch (error.code) {
+      'email_exists' || 'user_already_exists' =>
+        "There's already an account with this email. Try signing in.",
+      'invalid_credentials' || 'user_not_found' =>
+        'The email or password is incorrect. Check both and try again.',
+      'email_not_confirmed' =>
+        'Confirm your email using the link in your inbox, then sign in.',
+      'email_address_invalid' || 'email_address_not_authorized' => 'This email address cannot be used. Check it or try a different address.',
+      'weak_password' => 'Choose a stronger password. Try a longer password with a mix of characters.',
+      'over_email_send_rate_limit' =>
+        'Too many emails were requested. Wait a few minutes and try again.',
+      'over_request_rate_limit' =>
+        'Too many attempts. Wait a few minutes and try again.',
+      'signup_disabled' => 'Account creation is currently unavailable.',
+      'email_provider_disabled' => 'Email accounts are currently unavailable.',
+      'user_banned' => 'This account has been suspended.',
+      _ => null,
+    };
+    if (message != null) return message;
+    if (error.code == null && error.message == 'User already registered') {
+      return "There's already an account with this email. Try signing in.";
+    }
+    if (error.code == null && error.message == 'Invalid login credentials') {
+      return 'The email or password is incorrect. Check both and try again.';
+    }
+    if (error.statusCode == '429') {
+      return 'Too many attempts. Wait a few minutes and try again.';
+    }
+  }
+  return create
+      ? 'We could not finish setting up your account. Try again in a moment.'
+      : 'We could not finish signing you in. Try again in a moment.';
+}
+
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key, required this.store});
   final CommunityStore store;
@@ -170,7 +210,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       _email = TextEditingController(),
       _password = TextEditingController();
   bool _create = false, _busy = false;
+  bool _showPassword = false;
   String? _notice;
+  String? _accountError;
   @override
   void dispose() {
     _name.dispose();
@@ -184,6 +226,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     setState(() {
       _busy = true;
       _notice = null;
+      _accountError = null;
     });
     try {
       if (widget.store.isCloud) {
@@ -198,7 +241,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         await widget.store.enterDemo(_name.text);
       }
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) {
+        if (widget.store.isCloud) {
+          setState(
+            () => _accountError = _accountErrorMessage(e, create: _create),
+          );
+        } else {
+          showError(context, e);
+        }
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -239,9 +290,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 TextFormField(
                   controller: _name,
                   maxLength: 40,
-                  decoration: const InputDecoration(
-                    labelText: 'Display name',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Display name'),
                   validator: (v) =>
                       (v ?? '').trim().isEmpty ? 'Enter your name' : null,
                 ),
@@ -253,16 +302,35 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(labelText: 'Email'),
                   validator: (v) =>
-                      (v ?? '').contains('@') ? null : 'Enter an email',
+                      RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                          .hasMatch(v?.trim() ?? '')
+                      ? null
+                      : 'Enter a valid email address',
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _password,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Password'),
-                  validator: (v) => (v ?? '').length < 6
-                      ? 'Use at least 6 characters'
-                      : null,
+                  obscureText: !_showPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    suffixIcon: IconButton(
+                      tooltip: _showPassword ? 'Hide password' : 'Show password',
+                      icon: Icon(
+                        _showPassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                      ),
+                      onPressed: () =>
+                          setState(() => _showPassword = !_showPassword),
+                    ),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.isEmpty) return 'Enter your password';
+                    if (_create && v.length < 6) {
+                      return 'Use at least 6 characters';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 18),
               ],
@@ -270,6 +338,19 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(_notice!),
+                ),
+              if (_accountError != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _accountError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
                 ),
               FilledButton(
                 onPressed: _busy ? null : _submit,
@@ -289,7 +370,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 TextButton(
                   onPressed: _busy
                       ? null
-                      : () => setState(() => _create = !_create),
+                      : () => setState(() {
+                          _create = !_create;
+                          _showPassword = false;
+                          _notice = null;
+                          _accountError = null;
+                        }),
                   child: Text(
                     _create
                         ? 'Already a member? Sign in'
