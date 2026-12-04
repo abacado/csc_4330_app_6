@@ -53,6 +53,10 @@ for reference but are not linked into the community MVP.
    Then run `supabase/migrations/202612040002_connections_messages.sql` for
    connection requests and private messages. Until it runs, the People tab
    shows a setup notice and the rest of the app keeps working.
+   Then run, in order, `202612040003_member_levels.sql` (experience levels),
+   `202612040004_gear_listings.sql` (Gear tab), and
+   `202612040005_gear_photos.sql` (the public `gear-photos` Storage bucket).
+   Until the gear scripts run, the Gear tab shows a setup notice.
 3. From the project Connect dialog or API settings, copy the project URL and
    publishable key (the legacy anon key also works). Never use a secret or
    service-role key in Flutter or in GitHub build variables.

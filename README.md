@@ -31,13 +31,16 @@ and teammate handoff notes. No custom server is required.
 - Read and add replies; profile display name and bio editing.
 - People tab: send, accept, and decline connection requests.
 - Private one-to-one messages between connected members.
+- Experience levels per community (Interested to Mentor), shown on posts.
+- Gear swap: trade, lend, or give away gear and materials, with photos.
+- Settings with Daylight, Night, and Match device themes.
 - Local demo persistence, or Supabase Auth and shared database persistence.
 - Refresh buttons and pull-to-refresh for fetching other members' changes.
 
-Photo uploads, event RSVPs, moderation, and push notifications
-are not implemented yet. A meetup suggestion is a post, not an event booking.
-Legacy guide/marketplace screens remain in the repository for future reuse but
-are not part of the main community navigation.
+Photos on posts, event RSVPs, moderation, and push notifications are not
+implemented yet. A meetup suggestion is a post, not an event booking.
+Legacy guide/marketplace screens remain in the repository for reference but
+are not part of the main navigation; the Gear tab replaces the marketplace.
 
 ## Development
 
