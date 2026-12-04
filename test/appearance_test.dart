@@ -108,9 +108,40 @@ void main() {
       await tester.tap(_nav('People'));
       await tester.pumpAndSettle();
       await _shot(tester, '$label-people-dark');
+      // A generated photo, so the gear card shows its image slot.
+      final photo = await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        canvas.drawRect(
+          const Rect.fromLTWH(0, 0, 400, 300),
+          Paint()..color = const Color(0xFFB0577A),
+        );
+        canvas.drawCircle(
+          const Offset(200, 150),
+          90,
+          Paint()..color = const Color(0xFFF2D6CF),
+        );
+        final image = await recorder.endRecording().toImage(400, 300);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      });
+      await store.createListing(
+        hobbyId: 'crochet',
+        title: 'Wool roving, three colours',
+        description: 'Leftovers from a felting project.',
+        kind: 'Trade',
+        photo: photo,
+      );
       await tester.tap(_nav('Gear'));
       await tester.pumpAndSettle();
       expect(find.text('Gear swap'), findsOneWidget);
+      // Widget tests decode images lazily; finish that before the screenshot.
+      await tester.runAsync(() async {
+        for (final element in find.byType(Image).evaluate()) {
+          await precacheImage((element.widget as Image).image, element);
+        }
+      });
+      await tester.pumpAndSettle();
       await _shot(tester, '$label-gear-dark');
       await tester.tap(find.text('List an item'));
       await tester.pumpAndSettle();

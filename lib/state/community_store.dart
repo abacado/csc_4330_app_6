@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,6 +62,30 @@ class CommunityStore extends ChangeNotifier {
   bool gearAvailable = true;
 
   static const listingKinds = ['Trade', 'Lend', 'Give away'];
+  static const photoBucket = 'gear-photos';
+  static const maxPhotoBytes = 2 * 1024 * 1024;
+  final _photoCache = <String, ImageProvider>{};
+
+  /// The listing's photo, or null when it has none.
+  ImageProvider? listingPhoto(RecordData listing) {
+    final id = '${listing['id']}';
+    final cached = _photoCache[id];
+    if (cached != null) return cached;
+    final ImageProvider? image;
+    if (listing['photo_data'] is String) {
+      image = MemoryImage(base64Decode(listing['photo_data'] as String));
+    } else if (listing['photo_path'] is String && isCloud) {
+      image = NetworkImage(
+        client!.storage
+            .from(photoBucket)
+            .getPublicUrl(listing['photo_path'] as String),
+      );
+    } else {
+      image = null;
+    }
+    if (image != null) _photoCache[id] = image;
+    return image;
+  }
 
   /// Communities started by members. The built-in ones live in MockData.
   List<RecordData> communities = [];
@@ -551,9 +576,13 @@ class CommunityStore extends ChangeNotifier {
     required String title,
     required String description,
     required String kind,
-    String? photoPath,
+    Uint8List? photo,
+    String photoType = 'image/jpeg',
   }) async {
     _requireGear();
+    if (photo != null && photo.length > maxPhotoBytes) {
+      throw ArgumentError('That photo is too large. Choose one under 2 MB.');
+    }
     final cleanTitle = title.trim();
     final cleanDescription = description.trim();
     if (cleanTitle.isEmpty || cleanTitle.length > 80) {
@@ -574,14 +603,41 @@ class CommunityStore extends ChangeNotifier {
       'title': cleanTitle,
       'description': cleanDescription,
       'kind': kind,
-      'photo_path': ?photoPath,
     };
     final RecordData row;
     if (isCloud) {
-      row = await client!.from('listings').insert(data).select().single();
+      String? path;
+      if (photo != null) {
+        final ext = photoType.split('/').last.replaceAll('jpeg', 'jpg');
+        path = '$userId/${DateTime.now().microsecondsSinceEpoch}.$ext';
+        await client!.storage
+            .from(photoBucket)
+            .uploadBinary(
+              path,
+              photo,
+              fileOptions: FileOptions(contentType: photoType),
+            );
+      }
+      try {
+        row = await client!
+            .from('listings')
+            .insert({...data, 'photo_path': ?path})
+            .select()
+            .single();
+      } catch (_) {
+        // Do not leave an orphaned photo behind.
+        if (path != null) {
+          await client!.storage.from(photoBucket).remove([path]).catchError(
+            (_) => <FileObject>[],
+          );
+        }
+        rethrow;
+      }
     } else {
       row = {
         ...data,
+        // The demo keeps small photos inline, in this browser's storage.
+        if (photo != null) 'photo_data': base64Encode(photo),
         'id': 'gear-${DateTime.now().microsecondsSinceEpoch}',
         'status': 'available',
         'created_at': DateTime.now().toIso8601String(),
@@ -612,8 +668,18 @@ class CommunityStore extends ChangeNotifier {
     if (row['owner_id'] != userId) {
       throw StateError('Only the owner can remove this listing.');
     }
-    if (isCloud) await client!.from('listings').delete().eq('id', id);
+    if (isCloud) {
+      await client!.from('listings').delete().eq('id', id);
+      final path = row['photo_path'] as String?;
+      if (path != null) {
+        // Best effort: the listing is gone even if the photo lingers.
+        await client!.storage.from(photoBucket).remove([path]).catchError(
+          (_) => <FileObject>[],
+        );
+      }
+    }
     listings.remove(row);
+    _photoCache.remove(id);
     await _save();
   }
 

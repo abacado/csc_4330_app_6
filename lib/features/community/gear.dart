@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../routing/routes.dart';
@@ -265,6 +268,30 @@ class _GearCardState extends State<GearCard> {
                 PillTag(kind, color: kindBg, textColor: kindFg),
               ],
             ),
+            if (store.listingPhoto(item) case final photo?) ...[
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: SizedBox(
+                  height: 220,
+                  width: double.infinity,
+                  child: Image(
+                    image: photo,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'Photo of ${item['title']}',
+                    errorBuilder: (_, _, _) => ColoredBox(
+                      color: AppColors.sunken,
+                      child: Center(
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          color: AppColors.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             Text(
               '${item['title']}',
@@ -362,6 +389,38 @@ class _ListingEditorState extends State<ListingEditor> {
       ? widget.store.joined.first
       : null;
   bool _busy = false;
+  Uint8List? _photo;
+  String _photoType = 'image/jpeg';
+
+  Future<void> _pickPhoto() async {
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        // Small enough to keep in browser storage for the local demo.
+        maxWidth: widget.store.isCloud ? 1200 : 800,
+        maxHeight: widget.store.isCloud ? 1200 : 800,
+        imageQuality: 75,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (bytes.length > CommunityStore.maxPhotoBytes) {
+        throw ArgumentError('That photo is too large. Choose one under 2 MB.');
+      }
+      final type =
+          file.mimeType ??
+          (file.name.toLowerCase().endsWith('.png')
+              ? 'image/png'
+              : file.name.toLowerCase().endsWith('.webp')
+              ? 'image/webp'
+              : 'image/jpeg');
+      setState(() {
+        _photo = bytes;
+        _photoType = type;
+      });
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
 
   @override
   void dispose() {
@@ -379,6 +438,8 @@ class _ListingEditorState extends State<ListingEditor> {
         title: _title.text,
         description: _description.text,
         kind: _kind,
+        photo: _photo,
+        photoType: _photoType,
       );
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -442,6 +503,12 @@ class _ListingEditorState extends State<ListingEditor> {
                   onChanged: (v) => setState(() => _kind = v),
                 ),
                 const SizedBox(height: 18),
+                _PhotoField(
+                  photo: _photo,
+                  onPick: _busy ? null : _pickPhoto,
+                  onRemove: _busy ? null : () => setState(() => _photo = null),
+                ),
+                const SizedBox(height: 18),
                 DropdownButtonFormField<String>(
                   initialValue: _hobbyId,
                   isExpanded: true,
@@ -483,6 +550,78 @@ class _ListingEditorState extends State<ListingEditor> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PhotoField extends StatelessWidget {
+  const _PhotoField({
+    required this.photo,
+    required this.onPick,
+    required this.onRemove,
+  });
+  final Uint8List? photo;
+  final VoidCallback? onPick, onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    if (photo == null) {
+      return Material(
+        color: AppColors.sunken,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: onPick,
+          child: SizedBox(
+            height: 132,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.add_photo_alternate_outlined,
+                  size: 30,
+                  color: AppColors.moss,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Add a photo',
+                  style: text.labelLarge?.copyWith(color: AppColors.ink),
+                ),
+                Text('Optional, up to 2 MB', style: text.bodySmall),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: AspectRatio(
+            aspectRatio: 4 / 3,
+            child: Image.memory(
+              photo!,
+              fit: BoxFit.cover,
+              semanticLabel: 'Selected photo',
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: onPick,
+              icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+              label: const Text('Replace photo'),
+            ),
+            const SizedBox(width: 8),
+            TextButton(onPressed: onRemove, child: const Text('Remove')),
+          ],
+        ),
+      ],
     );
   }
 }

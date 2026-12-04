@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skill_sprout/state/community_store.dart';
 
@@ -244,5 +246,32 @@ void main() {
     await store.enterDemo('Abigail');
     await store.deleteListing(item['id']);
     expect(store.listings.where((l) => l['id'] == item['id']), isEmpty);
+  });
+
+  test('demo listings keep their photo on this device', () async {
+    final store = CommunityStore(persistDemo: false);
+    addTearDown(store.dispose);
+    await store.initialize();
+    await store.enterDemo('Abigail');
+    await expectLater(
+      store.createListing(
+        hobbyId: 'crochet',
+        title: 'Too big',
+        description: '',
+        kind: 'Trade',
+        photo: Uint8List(CommunityStore.maxPhotoBytes + 1),
+      ),
+      throwsArgumentError,
+    );
+    final photo = Uint8List.fromList([1, 2, 3, 4]);
+    final item = await store.createListing(
+      hobbyId: 'crochet',
+      title: 'Yarn swift',
+      description: '',
+      kind: 'Lend',
+      photo: photo,
+    );
+    expect(store.listingPhoto(item), isNotNull);
+    expect(store.listingPhoto(store.listings.last), isNull);
   });
 }
