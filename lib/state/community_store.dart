@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,27 @@ import '../data/mock_data.dart';
 import '../models/hobby.dart';
 
 typedef RecordData = Map<String, dynamic>;
+
+/// How experienced a member says they are in one community.
+enum MemberLevel {
+  interested('Interested', 'Curious, has not started yet'),
+  beginner('Beginner', 'Learning the basics'),
+  novice('Novice', 'Has the basics, building confidence'),
+  experienced('Experienced', 'Comfortable, happy to answer questions'),
+  mentor('Mentor', 'Can teach and guide beginners');
+
+  const MemberLevel(this.label, this.description);
+  final String label;
+  final String description;
+
+  static MemberLevel parse(Object? value) => MemberLevel.values.firstWhere(
+    (l) => l.name == value,
+    orElse: () => MemberLevel.beginner,
+  );
+}
+
+/// Where the signed-in member stands with another member.
+enum PeerStatus { none, requested, incoming, connected }
 
 /// The social MVP's data boundary. Demo data never mixes with hosted data.
 class CommunityStore extends ChangeNotifier {
@@ -24,6 +46,46 @@ class CommunityStore extends ChangeNotifier {
   List<RecordData> posts = [];
   List<RecordData> comments = [];
   List<RecordData> memberships = [];
+
+  /// Connection requests (pending or accepted) and private messages that
+  /// involve the signed-in member.
+  List<RecordData> connections = [];
+  List<RecordData> messages = [];
+
+  /// False when the hosted database has not run the connections migration.
+  bool socialAvailable = true;
+
+  /// Gear and materials members trade, lend, or give away, newest first.
+  List<RecordData> listings = [];
+
+  /// False when the hosted database has not run the gear migration.
+  bool gearAvailable = true;
+
+  static const listingKinds = ['Trade', 'Lend', 'Give away'];
+  static const photoBucket = 'gear-photos';
+  static const maxPhotoBytes = 2 * 1024 * 1024;
+  final _photoCache = <String, ImageProvider>{};
+
+  /// The listing's photo, or null when it has none.
+  ImageProvider? listingPhoto(RecordData listing) {
+    final id = '${listing['id']}';
+    final cached = _photoCache[id];
+    if (cached != null) return cached;
+    final ImageProvider? image;
+    if (listing['photo_data'] is String) {
+      image = MemoryImage(base64Decode(listing['photo_data'] as String));
+    } else if (listing['photo_path'] is String && isCloud) {
+      image = NetworkImage(
+        client!.storage
+            .from(photoBucket)
+            .getPublicUrl(listing['photo_path'] as String),
+      );
+    } else {
+      image = null;
+    }
+    if (image != null) _photoCache[id] = image;
+    return image;
+  }
 
   /// Communities started by members. The built-in ones live in MockData.
   List<RecordData> communities = [];
@@ -104,8 +166,16 @@ class CommunityStore extends ChangeNotifier {
         communities = data['communities'] == null
             ? []
             : _rows(data['communities']);
+        connections = data['connections'] == null
+            ? []
+            : _rows(data['connections']);
+        messages = data['messages'] == null ? [] : _rows(data['messages']);
+        listings = data['listings'] == null
+            ? _seedListings()
+            : _rows(data['listings']);
       } else {
         _seed();
+        listings = _seedListings();
       }
     }
     ready = true;
@@ -168,6 +238,9 @@ class CommunityStore extends ChangeNotifier {
           'comments': comments,
           'memberships': memberships,
           'communities': communities,
+          'connections': connections,
+          'messages': messages,
+          'listings': listings,
         }),
       );
     }
@@ -208,6 +281,14 @@ class CommunityStore extends ChangeNotifier {
     userId = 'demo-${name.toLowerCase()}';
     if (!profiles.any((p) => p['id'] == userId)) {
       profiles.add({'id': userId, 'display_name': name, 'bio': ''});
+      // A friendly first request so the People tab has something to show.
+      connections.add({
+        'id': 'conn-${DateTime.now().microsecondsSinceEpoch}',
+        'requester_id': 'seed-maya',
+        'addressee_id': userId,
+        'status': 'pending',
+        'created_at': DateTime.now().toIso8601String(),
+      });
     }
     await _save();
   }
@@ -223,7 +304,8 @@ class CommunityStore extends ChangeNotifier {
             .order('created_at', ascending: false)
             .limit(100),
         client!.from('community_comments').select().order('created_at'),
-        client!.from('memberships').select().eq('user_id', userId!),
+        // Everyone's memberships, so levels show next to their posts.
+        client!.from('memberships').select(),
         // The original schema has a name but no creation timestamp.
         client!.from('hobbies').select().order('name'),
       ]);
@@ -232,11 +314,83 @@ class CommunityStore extends ChangeNotifier {
       comments = _rows(result[2]);
       memberships = _rows(result[3]);
       final builtIn = {for (final h in MockData.hobbies) h.id};
-      communities = _rows(
-        result[4],
-      ).where((row) => !builtIn.contains(row['id'])).toList();
+      communities = _rows(result[4])
+          .where((row) => !builtIn.contains(row['id']))
+          .toList();
+      await _loadSocial();
+      await _loadGear();
     }
     notifyListeners();
+  }
+
+  Future<void> _loadGear() async {
+    try {
+      listings = _rows(
+        await client!
+            .from('listings')
+            .select()
+            .order('created_at', ascending: false),
+      );
+      gearAvailable = true;
+    } on PostgrestException {
+      listings = [];
+      gearAvailable = false;
+    }
+  }
+
+  List<RecordData> _seedListings() {
+    final now = DateTime.now();
+    return [
+      {
+        'id': 'gear-seed-1',
+        'owner_id': 'seed-maya',
+        'hobby_id': 'crochet',
+        'title': 'Bag of leftover worsted yarn',
+        'description':
+            'About ten partial skeins in blues and creams. Perfect for '
+            'practice squares. Free to a beginner.',
+        'kind': 'Give away',
+        'status': 'available',
+        'created_at': now.subtract(const Duration(hours: 3)).toIso8601String(),
+      },
+      {
+        'id': 'gear-seed-2',
+        'owner_id': 'seed-jules',
+        'hobby_id': 'climbing',
+        'title': 'Harness and belay device',
+        'description':
+            'Happy to lend these for a weekend if you want to try top-rope '
+            'before buying your own.',
+        'kind': 'Lend',
+        'status': 'available',
+        'created_at': now.subtract(const Duration(hours: 9)).toIso8601String(),
+      },
+    ];
+  }
+
+  /// Fetches only connections and messages, for polling an open chat.
+  Future<void> refreshSocial() async {
+    if (isCloud && signedIn) {
+      await _loadSocial();
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadSocial() async {
+    try {
+      final result = await Future.wait([
+        client!.from('connections').select(),
+        client!.from('messages').select().order('created_at'),
+      ]);
+      connections = _rows(result[0]);
+      messages = _rows(result[1]);
+      socialAvailable = true;
+    } on PostgrestException {
+      // The connections migration has not been run; keep the rest working.
+      connections = [];
+      messages = [];
+      socialAvailable = false;
+    }
   }
 
   void _requireUser() {
@@ -265,7 +419,40 @@ class CommunityStore extends ChangeNotifier {
     memberships.removeWhere(
       (m) => m['user_id'] == userId && m['hobby_id'] == hobbyId,
     );
-    if (value) memberships.add({'user_id': userId, 'hobby_id': hobbyId});
+    if (value) {
+      memberships.add({
+        'user_id': userId,
+        'hobby_id': hobbyId,
+        'level': MemberLevel.beginner.name,
+      });
+    }
+    await _save();
+  }
+
+  /// A member's level in a community, or null if they have not joined it.
+  MemberLevel? levelOf(String memberId, String hobbyId) {
+    for (final m in memberships) {
+      if (m['user_id'] == memberId && m['hobby_id'] == hobbyId) {
+        return MemberLevel.parse(m['level']);
+      }
+    }
+    return null;
+  }
+
+  Future<void> setLevel(String hobbyId, MemberLevel level) async {
+    _requireUser();
+    final row = memberships.firstWhere(
+      (m) => m['user_id'] == userId && m['hobby_id'] == hobbyId,
+      orElse: () => throw StateError('Join this community to set your level.'),
+    );
+    if (isCloud) {
+      await client!
+          .from('memberships')
+          .update({'level': level.name})
+          .eq('user_id', userId!)
+          .eq('hobby_id', hobbyId);
+    }
+    row['level'] = level.name;
     await _save();
   }
 
@@ -361,8 +548,270 @@ class CommunityStore extends ChangeNotifier {
       comments = [];
       memberships = [];
       communities = [];
+      connections = [];
+      messages = [];
+      listings = [];
     }
     notifyListeners();
+  }
+
+  // -------------------------------------------------------------------------
+  // Gear swap
+  // -------------------------------------------------------------------------
+
+  void _requireGear() {
+    _requireUser();
+    if (!gearAvailable) {
+      throw StateError('Gear swap is not set up yet. Run the gear migration.');
+    }
+  }
+
+  RecordData _listing(String id) => listings.firstWhere(
+    (l) => l['id'] == id,
+    orElse: () => throw StateError('That listing no longer exists.'),
+  );
+
+  Future<RecordData> createListing({
+    required String hobbyId,
+    required String title,
+    required String description,
+    required String kind,
+    Uint8List? photo,
+    String photoType = 'image/jpeg',
+  }) async {
+    _requireGear();
+    if (photo != null && photo.length > maxPhotoBytes) {
+      throw ArgumentError('That photo is too large. Choose one under 2 MB.');
+    }
+    final cleanTitle = title.trim();
+    final cleanDescription = description.trim();
+    if (cleanTitle.isEmpty || cleanTitle.length > 80) {
+      throw ArgumentError('Give the item a name of up to 80 characters.');
+    }
+    if (cleanDescription.length > 1000) {
+      throw ArgumentError('Keep the description under 1000 characters.');
+    }
+    if (!listingKinds.contains(kind)) {
+      throw ArgumentError('Choose trade, lend, or give away.');
+    }
+    if (!hobbies.any((h) => h.id == hobbyId)) {
+      throw ArgumentError('Choose a community for this item.');
+    }
+    final data = {
+      'owner_id': userId,
+      'hobby_id': hobbyId,
+      'title': cleanTitle,
+      'description': cleanDescription,
+      'kind': kind,
+    };
+    final RecordData row;
+    if (isCloud) {
+      String? path;
+      if (photo != null) {
+        final ext = photoType.split('/').last.replaceAll('jpeg', 'jpg');
+        path = '$userId/${DateTime.now().microsecondsSinceEpoch}.$ext';
+        await client!.storage
+            .from(photoBucket)
+            .uploadBinary(
+              path,
+              photo,
+              fileOptions: FileOptions(contentType: photoType),
+            );
+      }
+      try {
+        row = await client!
+            .from('listings')
+            .insert({...data, 'photo_path': ?path})
+            .select()
+            .single();
+      } catch (_) {
+        // Do not leave an orphaned photo behind.
+        if (path != null) {
+          await client!.storage.from(photoBucket).remove([path]).catchError(
+            (_) => <FileObject>[],
+          );
+        }
+        rethrow;
+      }
+    } else {
+      row = {
+        ...data,
+        // The demo keeps small photos inline, in this browser's storage.
+        if (photo != null) 'photo_data': base64Encode(photo),
+        'id': 'gear-${DateTime.now().microsecondsSinceEpoch}',
+        'status': 'available',
+        'created_at': DateTime.now().toIso8601String(),
+      };
+    }
+    listings.insert(0, row);
+    await _save();
+    return row;
+  }
+
+  Future<void> setListingClaimed(String id, bool claimed) async {
+    _requireGear();
+    final row = _listing(id);
+    if (row['owner_id'] != userId) {
+      throw StateError('Only the owner can change this listing.');
+    }
+    final status = claimed ? 'claimed' : 'available';
+    if (isCloud) {
+      await client!.from('listings').update({'status': status}).eq('id', id);
+    }
+    row['status'] = status;
+    await _save();
+  }
+
+  Future<void> deleteListing(String id) async {
+    _requireGear();
+    final row = _listing(id);
+    if (row['owner_id'] != userId) {
+      throw StateError('Only the owner can remove this listing.');
+    }
+    if (isCloud) {
+      await client!.from('listings').delete().eq('id', id);
+      final path = row['photo_path'] as String?;
+      if (path != null) {
+        // Best effort: the listing is gone even if the photo lingers.
+        await client!.storage.from(photoBucket).remove([path]).catchError(
+          (_) => <FileObject>[],
+        );
+      }
+    }
+    listings.remove(row);
+    _photoCache.remove(id);
+    await _save();
+  }
+
+  // -------------------------------------------------------------------------
+  // Connections and private messages
+  // -------------------------------------------------------------------------
+
+  /// Every other member, by name.
+  List<RecordData> get people =>
+      profiles.where((p) => p['id'] != userId).toList()..sort(
+        (a, b) => '${a['display_name']}'.toLowerCase().compareTo(
+          '${b['display_name']}'.toLowerCase(),
+        ),
+      );
+
+  RecordData? connectionWith(String otherId) {
+    for (final c in connections) {
+      final pair = {c['requester_id'], c['addressee_id']};
+      if (pair.contains(userId) && pair.contains(otherId)) return c;
+    }
+    return null;
+  }
+
+  PeerStatus peerStatus(String otherId) {
+    final c = connectionWith(otherId);
+    if (c == null) return PeerStatus.none;
+    if (c['status'] == 'accepted') return PeerStatus.connected;
+    return c['requester_id'] == userId
+        ? PeerStatus.requested
+        : PeerStatus.incoming;
+  }
+
+  List<String> _peopleWhere(PeerStatus state) => [
+    for (final p in people)
+      if (peerStatus(p['id'] as String) == state) p['id'] as String,
+  ];
+
+  List<String> get incomingRequests => _peopleWhere(PeerStatus.incoming);
+  List<String> get connectedPeople => _peopleWhere(PeerStatus.connected);
+
+  void _requireSocial() {
+    _requireUser();
+    if (!socialAvailable) {
+      throw StateError(
+        'Connections are not set up yet. Run the connections migration.',
+      );
+    }
+  }
+
+  Future<void> requestConnection(String otherId) async {
+    _requireSocial();
+    if (otherId == userId) {
+      throw ArgumentError('You cannot connect to yourself.');
+    }
+    if (connectionWith(otherId) != null) return;
+    final data = {
+      'requester_id': userId,
+      'addressee_id': otherId,
+      'status': 'pending',
+    };
+    if (isCloud) {
+      connections.add(
+        await client!.from('connections').insert(data).select().single(),
+      );
+    } else {
+      connections.add({
+        ...data,
+        'id': 'conn-${DateTime.now().microsecondsSinceEpoch}',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    }
+    await _save();
+  }
+
+  Future<void> acceptConnection(String otherId) async {
+    _requireSocial();
+    final c = connectionWith(otherId);
+    if (c == null || c['addressee_id'] != userId) {
+      throw StateError('There is no request from this member to accept.');
+    }
+    if (isCloud) {
+      await client!
+          .from('connections')
+          .update({'status': 'accepted'})
+          .eq('id', c['id']);
+    }
+    c['status'] = 'accepted';
+    await _save();
+  }
+
+  /// Declines or cancels a request, or removes an existing connection.
+  Future<void> removeConnection(String otherId) async {
+    _requireSocial();
+    final c = connectionWith(otherId);
+    if (c == null) return;
+    if (isCloud) await client!.from('connections').delete().eq('id', c['id']);
+    connections.remove(c);
+    await _save();
+  }
+
+  /// Messages between the signed-in member and [otherId], oldest first.
+  List<RecordData> conversation(String otherId) => messages
+      .where(
+        (m) =>
+            (m['sender_id'] == userId && m['recipient_id'] == otherId) ||
+            (m['sender_id'] == otherId && m['recipient_id'] == userId),
+      )
+      .toList();
+
+  Future<void> sendMessage(String otherId, String body) async {
+    _requireSocial();
+    if (peerStatus(otherId) != PeerStatus.connected) {
+      throw StateError('Connect with this member before messaging.');
+    }
+    final text = body.trim();
+    if (text.isEmpty) throw ArgumentError('Write a message first.');
+    if (text.length > 2000) {
+      throw ArgumentError('Keep messages under 2000 characters.');
+    }
+    final data = {'sender_id': userId, 'recipient_id': otherId, 'body': text};
+    if (isCloud) {
+      messages.add(
+        await client!.from('messages').insert(data).select().single(),
+      );
+    } else {
+      messages.add({
+        ...data,
+        'id': 'msg-${DateTime.now().microsecondsSinceEpoch}',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    }
+    await _save();
   }
 
   // -------------------------------------------------------------------------
@@ -451,7 +900,9 @@ class CommunityStore extends ChangeNotifier {
     _requireUser();
     final row = communityRow(hobbyId);
     if (row == null || row['created_by'] != userId) {
-      throw StateError('Only the person who started this community can edit it.');
+      throw StateError(
+        'Only the person who started this community can edit it.',
+      );
     }
     final data = _checkCommunity(name, tagline, icon, tint, editing: hobbyId);
     if (isCloud) {

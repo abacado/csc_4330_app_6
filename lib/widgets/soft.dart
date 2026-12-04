@@ -5,128 +5,204 @@ import 'package:material_ui/material_ui.dart';
 import '../models/hobby.dart';
 import '../theme/app_theme.dart';
 
-/// Shared building blocks for the "Pastel Garden" look.
+/// Shared building blocks for the "Seed packet" look: flat surfaces with a
+/// hairline edge, rectangular controls, and community packets with a
+/// crimped top.
 
-/// A pastel version of a hobby's tint, for tile and badge backgrounds.
-Color pastel(Color tint, [double strength = 0.3]) =>
-    Color.alphaBlend(tint.withValues(alpha: strength), AppColors.surface);
-
-/// A darker version of a hobby's tint that stays readable on its pastel.
-Color deepen(Color tint) => Color.lerp(tint, const Color(0xFF000000), 0.42)!;
-
-const eyebrowStyle = TextStyle(
-  fontSize: 11,
-  fontWeight: FontWeight.w700,
-  letterSpacing: 2,
-  color: AppColors.moss,
+/// A soft wash of a hobby's tint, for badge and banner backgrounds.
+Color pastel(Color tint, [double strength = 0.3]) => Color.alphaBlend(
+  tint.withValues(alpha: AppColors.isDark ? strength * 1.1 : strength),
+  AppColors.surface,
 );
 
-/// Compact pill button style, for buttons that sit in a row.
+/// A version of a hobby's tint that stays readable on its own wash.
+Color deepen(Color tint) => AppColors.isDark
+    ? Color.lerp(tint, const Color(0xFFFFFFFF), 0.55)!
+    : Color.lerp(tint, const Color(0xFF000000), 0.42)!;
+
+/// Ink for text printed directly on a solid hobby tint.
+Color onTint(Color tint) {
+  const dark = Color(0xFF15120E);
+  const light = Color(0xFFFFFFFF);
+  double ratio(Color a, Color b) {
+    final la = a.computeLuminance(), lb = b.computeLuminance();
+    return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+  }
+
+  return ratio(tint, light) >= ratio(tint, dark) ? light : dark;
+}
+
+/// Small section label. Sentence case, never tracked-out capitals.
+TextStyle get eyebrowStyle => TextStyle(
+  fontSize: 13,
+  fontWeight: FontWeight.w700,
+  fontVariations: fontAxes(weight: 700, width: 90),
+  color: AppColors.inkMuted,
+);
+
+/// Compact button style, for buttons that sit in a row.
 ButtonStyle pillStyle({
-  Color background = AppColors.sage,
-  Color foreground = AppColors.mossDeep,
+  Color? background,
+  Color? foreground,
   double height = 44,
 }) => FilledButton.styleFrom(
   minimumSize: Size(0, height),
-  padding: const EdgeInsets.symmetric(horizontal: 18),
-  backgroundColor: background,
-  foregroundColor: foreground,
-  shadowColor: background,
-  elevation: 3,
+  padding: const EdgeInsets.symmetric(horizontal: 16),
+  backgroundColor: background ?? AppColors.moss,
+  foregroundColor: foreground ?? AppColors.onMoss,
+  elevation: 0,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppRadius.md),
+  ),
 );
 
-/// The sprout mark plus the wordmark.
-class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.serif = false});
-  final bool serif;
+/// The crimped edge along the top of a seed packet.
+class CrimpClipper extends CustomClipper<Path> {
+  const CrimpClipper({this.tooth = 10, this.depth = 5, this.radius = 6});
+  final double tooth, depth, radius;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: AppColors.sage,
-          borderRadius: BorderRadius.circular(13),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.moss.withValues(alpha: 0.3),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: const Icon(
-          Icons.eco_outlined,
-          size: 20,
-          color: AppColors.mossDeep,
-        ),
-      ),
-      const SizedBox(width: 10),
-      if (serif)
-        const Text(
-          'skill sprout',
-          style: TextStyle(
-            fontFamily: 'Fraunces',
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.4,
-            color: AppColors.ink,
-          ),
-        )
-      else
-        const Text(
-          'SKILL SPROUT',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 3.5,
-            color: AppColors.moss,
-          ),
-        ),
-    ],
-  );
+  Path getClip(Size size) {
+    final teeth = math.max(1, (size.width / tooth).round());
+    final step = size.width / teeth;
+    final path = Path()..moveTo(0, depth);
+    for (var i = 0; i < teeth; i++) {
+      path
+        ..lineTo(step * i + step / 2, 0)
+        ..lineTo(step * (i + 1), depth);
+    }
+    path
+      ..lineTo(size.width, size.height - radius)
+      ..quadraticBezierTo(
+        size.width,
+        size.height,
+        size.width - radius,
+        size.height,
+      )
+      ..lineTo(radius, size.height)
+      ..quadraticBezierTo(0, size.height, 0, size.height - radius)
+      ..close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CrimpClipper oldClipper) =>
+      oldClipper.tooth != tooth ||
+      oldClipper.depth != depth ||
+      oldClipper.radius != radius;
 }
 
-/// A raised, rounded card with a soft warm shadow. Tappable when [onTap]
-/// is given.
-class SoftCard extends StatelessWidget {
-  const SoftCard({
+/// A solid block of colour with a crimped top, like a seed packet.
+class SeedPacket extends StatelessWidget {
+  const SeedPacket({
     super.key,
+    required this.color,
     required this.child,
-    this.color = AppColors.surface,
-    this.radius = AppRadius.lg,
-    this.padding = EdgeInsets.zero,
+    this.padding = const EdgeInsets.fromLTRB(18, 22, 18, 18),
     this.onTap,
+    this.depth = 6,
   });
 
-  final Widget child;
   final Color color;
-  final double radius;
+  final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+  final double depth;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(radius),
-      boxShadow: AppDecor.raised(),
-    ),
+  Widget build(BuildContext context) => ClipPath(
+    clipper: CrimpClipper(depth: depth, tooth: depth * 2),
     child: Material(
       color: color,
-      borderRadius: BorderRadius.circular(radius),
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        splashColor: onTint(color).withValues(alpha: 0.12),
+        highlightColor: onTint(color).withValues(alpha: 0.06),
         child: Padding(padding: padding, child: child),
       ),
     ),
   );
 }
 
-/// Round, raised icon button (back, refresh, ...).
+/// The sprout mark plus the wordmark.
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.serif = false});
+
+  /// Kept for older call sites; the wordmark is always the packet cut.
+  final bool serif;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox(
+        width: 30,
+        height: 34,
+        child: ClipPath(
+          clipper: const CrimpClipper(tooth: 6, depth: 4, radius: 4),
+          child: ColoredBox(
+            color: AppColors.moss,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Icon(Icons.eco_rounded, size: 18, color: AppColors.onMoss),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Flexible(
+        child: Text(
+          'skill sprout',
+          maxLines: 1,
+          overflow: TextOverflow.fade,
+          softWrap: false,
+          style: packetType(serif ? 26 : 22),
+        ),
+      ),
+    ],
+  );
+}
+
+/// A flat card with a hairline edge. Tappable when [onTap] is given.
+class SoftCard extends StatelessWidget {
+  const SoftCard({
+    super.key,
+    required this.child,
+    this.color,
+    this.radius = AppRadius.lg,
+    this.padding = EdgeInsets.zero,
+    this.onTap,
+    this.outlined = true,
+  });
+
+  final Widget child;
+  final Color? color;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(math.min(radius, AppRadius.lg)),
+      side: outlined && color == null
+          ? BorderSide(color: AppColors.line)
+          : BorderSide.none,
+    );
+    return Material(
+      color: color ?? AppColors.surface,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Square icon button with a hairline edge (back, refresh, ...).
 class SoftIconButton extends StatelessWidget {
   const SoftIconButton({
     super.key,
@@ -147,24 +223,21 @@ class SoftIconButton extends StatelessWidget {
     child: Semantics(
       button: true,
       enabled: onPressed != null,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: AppDecor.raised(0.8),
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(color: AppColors.line),
         ),
-        child: Material(
-          color: AppColors.surface,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            child: SizedBox.square(
-              dimension: size,
-              child: Icon(
-                icon,
-                size: size * 0.44,
-                color: onPressed == null ? AppColors.inkMuted : AppColors.ink,
-              ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox.square(
+            dimension: size,
+            child: Icon(
+              icon,
+              size: size * 0.46,
+              color: onPressed == null ? AppColors.inkMuted : AppColors.ink,
             ),
           ),
         ),
@@ -173,50 +246,53 @@ class SoftIconButton extends StatelessWidget {
   );
 }
 
-/// Small rounded label ("Project", "Joined", "LOCAL DEMO").
+/// Small label ("Project", "Joined", "Local demo").
 class PillTag extends StatelessWidget {
   const PillTag(
     this.label, {
     super.key,
-    this.color = AppColors.sage,
-    this.textColor = AppColors.mossDeep,
+    this.color,
+    this.textColor,
     this.icon,
-    this.height = 26,
+    this.height = 24,
   });
 
   final String label;
-  final Color color;
-  final Color textColor;
+  final Color? color;
+  final Color? textColor;
   final IconData? icon;
   final double height;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: height,
-    padding: const EdgeInsets.symmetric(horizontal: 11),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (icon != null) ...[
-          Icon(icon, size: 13, color: textColor),
-          const SizedBox(width: 4),
-        ],
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: textColor,
-            letterSpacing: 0.2,
+  Widget build(BuildContext context) {
+    final fg = textColor ?? AppColors.mossDeep;
+    return Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      decoration: BoxDecoration(
+        color: color ?? AppColors.sage,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              fontVariations: fontAxes(weight: 700, width: 88),
+              color: fg,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// Round avatar with the person's initial.
@@ -225,14 +301,14 @@ class InitialAvatar extends StatelessWidget {
     this.name, {
     super.key,
     this.size = 30,
-    this.color = AppColors.blush,
-    this.textColor = AppColors.blushInk,
+    this.color,
+    this.textColor,
   });
 
   final String name;
   final double size;
-  final Color color;
-  final Color textColor;
+  final Color? color;
+  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -241,21 +317,19 @@ class InitialAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: color ?? AppColors.blush,
+        shape: BoxShape.circle,
+      ),
       child: Text(
         trimmed.isEmpty ? '?' : trimmed[0].toUpperCase(),
-        style: TextStyle(
-          fontSize: size * 0.42,
-          fontWeight: FontWeight.w700,
-          color: textColor,
-          height: 1,
-        ),
+        style: packetType(size * 0.5, color: textColor ?? AppColors.blushInk),
       ),
     );
   }
 }
 
-/// A hobby's icon on its pastel tint.
+/// A hobby's icon on a solid chip of its tint.
 class HobbyBadge extends StatelessWidget {
   const HobbyBadge(
     this.hobby, {
@@ -267,7 +341,7 @@ class HobbyBadge extends StatelessWidget {
   final Hobby hobby;
   final double size;
 
-  /// Use a translucent white background when sitting on the hobby's pastel.
+  /// Use a translucent chip when sitting on the hobby's own colour.
   final bool onPastel;
 
   @override
@@ -276,11 +350,11 @@ class HobbyBadge extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       color: onPastel
-          ? Colors.white.withValues(alpha: 0.6)
-          : pastel(hobby.tint, 0.32),
-      borderRadius: BorderRadius.circular(size * 0.36),
+          ? onTint(hobby.tint).withValues(alpha: 0.16)
+          : hobby.tint,
+      borderRadius: BorderRadius.circular(size * 0.26),
     ),
-    child: Icon(hobby.icon, size: size * 0.52, color: deepen(hobby.tint)),
+    child: Icon(hobby.icon, size: size * 0.54, color: onTint(hobby.tint)),
   );
 }
 
@@ -310,8 +384,10 @@ class SegmentedPills extends StatelessWidget {
         inMutuallyExclusiveGroup: true,
         button: true,
         child: Material(
-          color: selected ? AppColors.sage : Colors.transparent,
-          shape: const StadiumBorder(),
+          color: selected ? AppColors.moss : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onChanged == null ? null : () => onChanged!(option),
@@ -324,7 +400,7 @@ class SegmentedPills extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: selected ? AppColors.mossDeep : AppColors.inkMuted,
+                  color: selected ? AppColors.onMoss : AppColors.inkMuted,
                 ),
               ),
             ),
@@ -340,7 +416,7 @@ class SegmentedPills extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: AppColors.sunken,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -357,8 +433,9 @@ class SegmentedPills extends StatelessWidget {
   }
 }
 
-/// Hero panel with layered organic waves, an optional leaf sprig, an
-/// eyebrow, a serif title and an optional subtitle.
+/// A page header printed like the front of a seed packet: a crimped top,
+/// a flat field of colour, a condensed headline and an optional subtitle.
+/// [waves] and [sprig] are accepted for older call sites and ignored.
 class WaveBanner extends StatelessWidget {
   const WaveBanner({
     super.key,
@@ -366,34 +443,28 @@ class WaveBanner extends StatelessWidget {
     this.title,
     this.titleWidget,
     this.subtitle,
-    this.background = AppColors.surface,
-    this.waves = const [
-      AppColors.powder,
-      AppColors.sageLight,
-      AppColors.blushLight,
-    ],
-    this.eyebrowColor = AppColors.moss,
-    this.subtitleColor = AppColors.inkMuted,
+    this.background,
+    this.waves = const [],
+    this.eyebrowColor,
+    this.subtitleColor,
     this.sprig = false,
     this.sprigSize = const Size(72, 108),
     this.leading,
     this.trailing,
     this.titleSize,
-    this.minHeight = 170,
-    this.radius = 32,
-    this.padding = const EdgeInsets.fromLTRB(24, 24, 24, 60),
+    this.minHeight = 0,
+    this.radius = 8,
+    this.padding = const EdgeInsets.fromLTRB(24, 30, 24, 24),
   });
 
   final String eyebrow;
   final String? title;
   final Widget? titleWidget;
   final String? subtitle;
-  final Color background;
-
-  /// Up to three colours: top-right blob, back wave, front wave.
+  final Color? background;
   final List<Color> waves;
-  final Color eyebrowColor;
-  final Color subtitleColor;
+  final Color? eyebrowColor;
+  final Color? subtitleColor;
   final bool sprig;
   final Size sprigSize;
   final Widget? leading;
@@ -406,160 +477,55 @@ class WaveBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final inset = sprig
-        ? padding.copyWith(right: padding.right + sprigSize.width * 0.6)
-        : padding;
-    return Container(
-      width: double.infinity,
+    final fill = background ?? AppColors.surface;
+    final fg = background == null ? AppColors.ink : null;
+    return ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: AppDecor.raised(),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: CustomPaint(
-          painter: WavePainter(background: background, waves: waves),
-          child: Stack(
+      child: SeedPacket(
+        color: fill,
+        depth: 7,
+        padding: padding,
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (sprig)
-                Positioned(
-                  right: 16,
-                  bottom: 30,
-                  width: sprigSize.width,
-                  height: sprigSize.height,
-                  child: const CustomPaint(painter: LeafSprigPainter()),
+              ?leading,
+              if (eyebrow.isNotEmpty) ...[
+                Text(
+                  eyebrow,
+                  style: eyebrowStyle.copyWith(
+                    color: eyebrowColor ?? AppColors.inkMuted,
+                  ),
                 ),
-              Padding(
-                padding: inset,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ?leading,
-                    Text(
-                      eyebrow.toUpperCase(),
-                      style: eyebrowStyle.copyWith(color: eyebrowColor),
+                const SizedBox(height: 8),
+              ],
+              if (titleWidget != null)
+                titleWidget!
+              else if (title != null)
+                Text(
+                  title!,
+                  style: packetType(titleSize ?? 32, color: fg ?? eyebrowColor),
+                ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Text(
+                    subtitle!,
+                    style: text.bodyMedium?.copyWith(
+                      color: subtitleColor ?? AppColors.inkMuted,
+                      fontSize: (titleSize ?? 30) > 40 ? 17 : 14.5,
                     ),
-                    const SizedBox(height: 10),
-                    if (titleWidget != null)
-                      titleWidget!
-                    else if (title != null)
-                      Text(
-                        title!,
-                        style: text.headlineMedium?.copyWith(
-                          fontSize: titleSize,
-                        ),
-                      ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        subtitle!,
-                        style: text.bodyMedium?.copyWith(
-                          color: subtitleColor,
-                          fontSize: (titleSize ?? 30) > 40 ? 17 : 14.5,
-                        ),
-                      ),
-                    ],
-                    ?trailing,
-                  ],
+                  ),
                 ),
-              ),
+              ],
+              ?trailing,
             ],
           ),
         ),
       ),
     );
   }
-}
-
-class WavePainter extends CustomPainter {
-  const WavePainter({required this.background, required this.waves});
-
-  final Color background;
-  final List<Color> waves;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    canvas.drawRect(Offset.zero & size, Paint()..color = background);
-    if (waves.isNotEmpty) {
-      final blob = math.min(h * 0.38, 90.0);
-      final path = Path()
-        ..moveTo(w * 0.58, 0)
-        ..cubicTo(w * 0.66, blob * 0.65, w * 0.84, blob * 0.5, w, blob)
-        ..lineTo(w, 0)
-        ..close();
-      canvas.drawPath(path, Paint()..color = waves[0]);
-    }
-    if (waves.length > 1) {
-      final y = h - 62;
-      final path = Path()
-        ..moveTo(0, y + 8)
-        ..cubicTo(w * 0.22, y - 22, w * 0.4, y + 34, w * 0.63, y + 4)
-        ..cubicTo(w * 0.8, y - 18, w * 0.93, y - 12, w, y - 8)
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close();
-      canvas.drawPath(path, Paint()..color = waves[1]);
-    }
-    if (waves.length > 2) {
-      final y = h - 28;
-      final path = Path()
-        ..moveTo(0, y + 2)
-        ..cubicTo(w * 0.26, y - 16, w * 0.48, y + 18, w * 0.74, y - 2)
-        ..cubicTo(w * 0.87, y - 10, w * 0.95, y - 8, w, y - 7)
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close();
-      canvas.drawPath(path, Paint()..color = waves[2]);
-    }
-  }
-
-  @override
-  bool shouldRepaint(WavePainter oldDelegate) {
-    if (oldDelegate.background != background) return true;
-    if (oldDelegate.waves.length != waves.length) return true;
-    for (var i = 0; i < waves.length; i++) {
-      if (oldDelegate.waves[i] != waves[i]) return true;
-    }
-    return false;
-  }
-}
-
-/// A little three-leaf sprig, drawn in an 80 x 120 box and scaled to fit.
-class LeafSprigPainter extends CustomPainter {
-  const LeafSprigPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 80, size.height / 120);
-    canvas.drawPath(
-      Path()
-        ..moveTo(40, 120)
-        ..cubicTo(40, 85, 42, 55, 46, 12),
-      Paint()
-        ..color = const Color(0xFF8DB8A3)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeCap = StrokeCap.round,
-    );
-    void leaf(List<double> d, Color color) {
-      final path = Path()
-        ..moveTo(d[0], d[1])
-        ..cubicTo(d[2], d[3], d[4], d[5], d[6], d[7])
-        ..cubicTo(d[8], d[9], d[10], d[11], d[0], d[1])
-        ..close();
-      canvas.drawPath(path, Paint()..color = color);
-    }
-
-    leaf([43, 48, 22, 40, 12, 26, 14, 10, 32, 14, 42, 28], const Color(0xFFA9CDBB));
-    leaf([45, 66, 64, 56, 74, 42, 72, 26, 54, 32, 46, 46], const Color(0xFFB7D6C6));
-    leaf([41, 88, 22, 82, 10, 70, 10, 56, 28, 60, 39, 72], const Color(0xFF9DC4B0));
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(LeafSprigPainter oldDelegate) => false;
 }

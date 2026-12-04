@@ -152,7 +152,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
                   child: Column(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.search_off_rounded,
                         size: 32,
                         color: AppColors.inkMuted,
@@ -213,7 +213,7 @@ class _HobbyFilterSheet extends StatelessWidget {
       leading: leading,
       title: Text(label, style: Theme.of(context).textTheme.titleMedium),
       trailing: selectedId == id
-          ? const Icon(Icons.check_rounded, color: AppColors.moss)
+          ? Icon(Icons.check_rounded, color: AppColors.moss)
           : null,
       onTap: () => Navigator.of(context).pop(_HobbyChoice(id)),
     );
@@ -235,7 +235,7 @@ class _HobbyFilterSheet extends StatelessWidget {
                 color: AppColors.sunken,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.apps_rounded,
                 size: 18,
                 color: AppColors.inkMuted,

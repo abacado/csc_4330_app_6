@@ -26,10 +26,10 @@ Future<void> capturePreview(WidgetTester tester, String name) async {
 void main() {
   setUpAll(() async {
     if (const bool.fromEnvironment('CAPTURE_PREVIEWS')) {
-      for (final name in ['DMSans', 'Fraunces']) {
+      for (final name in ['Bricolage']) {
         await (FontLoader(
           name,
-        )..addFont(rootBundle.load('assets/fonts/$name.ttf'))).load();
+        )..addFont(rootBundle.load('assets/fonts/BricolageGrotesque.ttf'))).load();
       }
       await (FontLoader(
         'MaterialIcons',
@@ -86,6 +86,8 @@ void main() {
       await tester.tap(find.text('Publish post'));
       await tester.pumpAndSettle();
       expect(store.posts.first['title'], 'My first scarf');
+      await tester.ensureVisible(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Profile'));
@@ -119,6 +121,25 @@ void main() {
       expect(store.author(store.comments.last['author_id']), 'Jordan');
       expect(tester.takeException(), isNull);
       await tester.runAsync(() => capturePreview(tester, 'conversation'));
+
+      // Accept Maya's starter request from the People tab and message her.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('People'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wants to connect with you'), findsOneWidget);
+      await tester.runAsync(() => capturePreview(tester, 'people'));
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Message'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Hi Maya!');
+      await tester.tap(find.byTooltip('Send message'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hi Maya!'), findsOneWidget);
+      expect(store.conversation('seed-maya').single['body'], 'Hi Maya!');
+      expect(tester.takeException(), isNull);
+      await tester.runAsync(() => capturePreview(tester, 'chat'));
     },
   );
 }

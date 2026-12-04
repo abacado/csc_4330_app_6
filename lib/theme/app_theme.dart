@@ -1,80 +1,197 @@
 import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "Pastel Garden": warm cream surfaces, sage / powder blue / blush accents,
-/// soft raised cards and pill-shaped controls.
-abstract final class AppColors {
-  // Surfaces
-  static const paper = Color(0xFFF4ECE4); // page background
-  static const surface = Color(0xFFFBF7F2); // raised cards
-  static const sunken = Color(0xFFEFE6DC); // inset fields
-  static const sand = Color(0xFFEADFD3);
-  static const line = Color(0xFFE2D6C8);
+/// "Seed packet": a cool potting-bench grey-green, loam-dark ink, stem
+/// green for actions and marigold for signals. Each community's own tint
+/// carries the colour; everything else stays flat and quiet.
+///
+/// Colours are read through [AppColors] so the whole app can switch between
+/// the daylight and night palettes at runtime.
+class AppPalette {
+  const AppPalette({
+    required this.brightness,
+    required this.paper,
+    required this.surface,
+    required this.sunken,
+    required this.line,
+    required this.ink,
+    required this.inkMuted,
+    required this.moss,
+    required this.onMoss,
+    required this.mossDeep,
+    required this.sage,
+    required this.sageLight,
+    required this.powder,
+    required this.powderLight,
+    required this.powderInk,
+    required this.blush,
+    required this.blushLight,
+    required this.blushInk,
+    required this.marigold,
+    required this.onMarigold,
+    required this.clay,
+    required this.shadow,
+  });
 
-  // Type
-  static const ink = Color(0xFF3B3530);
-  static const inkMuted = Color(0xFF6B6058);
+  final Brightness brightness;
+  final Color paper, surface, sunken, line, ink, inkMuted;
+  final Color moss, onMoss, mossDeep, sage, sageLight;
+  final Color powder, powderLight, powderInk;
+  final Color blush, blushLight, blushInk;
+  final Color marigold, onMarigold, clay, shadow;
 
-  // Sage (primary)
-  static const moss = Color(0xFF3F6B58); // accent text and icons
-  static const mossDeep = Color(0xFF24352D); // text on sage
-  static const mossSoft = Color(0xFFBFDCCD); // sage fill
-  static const sage = mossSoft;
-  static const sageLight = Color(0xFFCFE3D6);
+  static const daylight = AppPalette(
+    brightness: Brightness.light,
+    paper: Color(0xFFE4E9E0), // potting bench
+    surface: Color(0xFFF9FAF6), // packet stock
+    sunken: Color(0xFFD9E0D4),
+    line: Color(0xFFC6D0C2),
+    ink: Color(0xFF18211B), // loam
+    inkMuted: Color(0xFF526057),
+    moss: Color(0xFF2C6A49), // stem
+    onMoss: Color(0xFFF9FAF6),
+    mossDeep: Color(0xFF173A28),
+    sage: Color(0xFFCFE2D3),
+    sageLight: Color(0xFFDCE8DD),
+    powder: Color(0xFFCAD9E6),
+    powderLight: Color(0xFFE2EAF1),
+    powderInk: Color(0xFF223F57),
+    blush: Color(0xFFF1D3C6),
+    blushLight: Color(0xFFF6E4DC),
+    blushInk: Color(0xFF5A2A1C),
+    marigold: Color(0xFFE3A21A),
+    onMarigold: Color(0xFF231904),
+    clay: Color(0xFFB0412F),
+    shadow: Color(0xFF18211B),
+  );
 
-  // Powder blue
-  static const powder = Color(0xFFBCD4E2);
-  static const powderLight = Color(0xFFDCE8EF);
-  static const powderInk = Color(0xFF2F4F62);
-
-  // Blush
-  static const blush = Color(0xFFF2C4BD);
-  static const blushLight = Color(0xFFF2D6CF);
-  static const blushInk = Color(0xFF4A2C28);
-
-  // Errors
-  static const clay = Color(0xFFB4554A);
-  static const claySoft = blush;
-
-  static const shadow = Color(0xFF967D64);
+  static const night = AppPalette(
+    brightness: Brightness.dark,
+    paper: Color(0xFF101A14), // greenhouse after dark
+    surface: Color(0xFF18261E),
+    sunken: Color(0xFF0B130E),
+    line: Color(0xFF2B3D32),
+    ink: Color(0xFFE2EAE1),
+    inkMuted: Color(0xFF9AAB9F),
+    moss: Color(0xFF8ACBA3),
+    onMoss: Color(0xFF0C1F14),
+    mossDeep: Color(0xFFD5EEDD),
+    sage: Color(0xFF24402F),
+    sageLight: Color(0xFF1E3428),
+    powder: Color(0xFF24394B),
+    powderLight: Color(0xFF1C2D3B),
+    powderInk: Color(0xFFCFE1F0),
+    blush: Color(0xFF4A2C24),
+    blushLight: Color(0xFF3A241F),
+    blushInk: Color(0xFFF6D9CD),
+    marigold: Color(0xFFF0B43C),
+    onMarigold: Color(0xFF231904),
+    clay: Color(0xFFF08A76),
+    shadow: Color(0xFF000000),
+  );
 }
 
+abstract final class AppColors {
+  static AppPalette palette = AppPalette.daylight;
+  static bool get isDark => palette.brightness == Brightness.dark;
+
+  // Surfaces
+  static Color get paper => palette.paper;
+  static Color get surface => palette.surface;
+  static Color get sunken => palette.sunken;
+  static Color get sand => palette.sunken;
+  static Color get line => palette.line;
+
+  // Type
+  static Color get ink => palette.ink;
+  static Color get inkMuted => palette.inkMuted;
+
+  // Stem green (primary)
+  static Color get moss => palette.moss;
+  static Color get onMoss => palette.onMoss;
+  static Color get mossDeep => palette.mossDeep;
+  static Color get mossSoft => palette.sage;
+  static Color get sage => palette.sage;
+  static Color get sageLight => palette.sageLight;
+
+  // Secondary washes
+  static Color get powder => palette.powder;
+  static Color get powderLight => palette.powderLight;
+  static Color get powderInk => palette.powderInk;
+  static Color get blush => palette.blush;
+  static Color get blushLight => palette.blushLight;
+  static Color get blushInk => palette.blushInk;
+
+  // Signals
+  static Color get marigold => palette.marigold;
+  static Color get onMarigold => palette.onMarigold;
+  static Color get clay => palette.clay;
+  static Color get claySoft => palette.blush;
+
+  static Color get shadow => palette.shadow;
+}
+
+/// Bricolage Grotesque has width, weight and optical-size axes. Headlines use
+/// the condensed, heavy cut, which is where the seed-packet voice comes from.
+const appFont = 'Bricolage';
+
+List<FontVariation> fontAxes({double weight = 400, double width = 100}) => [
+  FontVariation('wght', weight),
+  FontVariation('wdth', width),
+];
+
+TextStyle packetType(double size, {Color? color, double weight = 800}) =>
+    TextStyle(
+      fontFamily: appFont,
+      fontSize: size,
+      fontWeight: FontWeight.w800,
+      fontVariations: fontAxes(weight: weight, width: 75),
+      height: 0.95,
+      letterSpacing: -0.4,
+      color: color ?? AppColors.ink,
+    );
+
 abstract final class AppRadius {
-  static const sm = 12.0;
-  static const md = 18.0;
-  static const lg = 28.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
   static const pill = 999.0;
 }
 
 abstract final class AppDecor {
-  /// Soft, warm drop shadow used under raised cards and controls.
+  /// Surfaces sit flat on the bench; only floating chrome (the phone nav)
+  /// gets a short, hard shadow.
   static List<BoxShadow> raised([double strength = 1]) => [
     BoxShadow(
-      color: AppColors.shadow.withValues(alpha: 0.15 * strength),
-      blurRadius: 28,
-      offset: const Offset(0, 12),
+      color: AppColors.shadow.withValues(alpha: 0.10 * strength),
+      blurRadius: 0,
+      offset: Offset(0, 3 * strength),
     ),
   ];
 
-  static BoxDecoration card({
-    Color color = AppColors.surface,
-    double radius = AppRadius.lg,
-  }) => BoxDecoration(
-    color: color,
-    borderRadius: BorderRadius.circular(radius),
-    boxShadow: raised(),
-  );
+  static BoxDecoration card({Color? color, double radius = AppRadius.lg}) =>
+      BoxDecoration(
+        color: color ?? AppColors.surface,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: AppColors.line),
+      );
 }
 
 abstract final class AppTheme {
-  static ThemeData light() {
+  static ThemeData light() => build(AppPalette.daylight);
+  static ThemeData dark() => build(AppPalette.night);
+
+  /// Builds the theme for [palette] and makes it the active [AppColors].
+  static ThemeData build(AppPalette palette) {
+    AppColors.palette = palette;
+    final dark = palette.brightness == Brightness.dark;
     final scheme =
         ColorScheme.fromSeed(
           seedColor: AppColors.moss,
-          brightness: Brightness.light,
+          brightness: palette.brightness,
         ).copyWith(
           primary: AppColors.moss,
-          onPrimary: Colors.white,
+          onPrimary: AppColors.onMoss,
           primaryContainer: AppColors.sage,
           onPrimaryContainer: AppColors.mossDeep,
           secondary: AppColors.blush,
@@ -94,29 +211,27 @@ abstract final class AppTheme {
           surfaceContainerHigh: AppColors.surface,
           surfaceContainerHighest: AppColors.sunken,
         );
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: palette.brightness,
+      colorScheme: scheme,
+    );
     final body = base.textTheme.apply(
-      fontFamily: 'DMSans',
+      fontFamily: appFont,
       bodyColor: AppColors.ink,
       displayColor: AppColors.ink,
     );
 
-    TextStyle display(double size) => TextStyle(
-      fontFamily: 'Fraunces',
-      fontSize: size,
-      fontWeight: FontWeight.w600,
-      height: 1.1,
-      letterSpacing: -0.5,
-      color: AppColors.ink,
-    );
+    TextStyle display(double size) => packetType(size);
 
     final text = body.copyWith(
       displaySmall: display(36),
       headlineMedium: display(30),
       headlineSmall: display(24),
       titleLarge: body.titleLarge?.copyWith(
-        fontSize: 19,
+        fontSize: 20,
         fontWeight: FontWeight.w700,
+        fontVariations: fontAxes(weight: 720, width: 85),
         letterSpacing: -0.2,
       ),
       titleMedium: body.titleMedium?.copyWith(
@@ -159,13 +274,14 @@ abstract final class AppTheme {
     );
 
     return base.copyWith(
+      brightness: palette.brightness,
       scaffoldBackgroundColor: AppColors.paper,
       canvasColor: AppColors.paper,
       textTheme: text,
       splashFactory: InkRipple.splashFactory,
-      splashColor: AppColors.moss.withValues(alpha: 0.06),
+      splashColor: AppColors.moss.withValues(alpha: dark ? 0.12 : 0.06),
       highlightColor: Colors.transparent,
-      dividerTheme: const DividerThemeData(
+      dividerTheme: DividerThemeData(
         color: AppColors.line,
         thickness: 1,
         space: 1,
@@ -184,7 +300,7 @@ abstract final class AppTheme {
         centerTitle: false,
         titleTextStyle: text.titleLarge,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.moss,
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -212,14 +328,15 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(54),
           padding: const EdgeInsets.symmetric(horizontal: 22),
-          backgroundColor: AppColors.sage,
-          foregroundColor: AppColors.mossDeep,
+          backgroundColor: AppColors.moss,
+          foregroundColor: AppColors.onMoss,
           disabledBackgroundColor: AppColors.sunken,
           disabledForegroundColor: AppColors.inkMuted,
-          elevation: 3,
-          shadowColor: AppColors.moss.withValues(alpha: 0.5),
+          elevation: 0,
           textStyle: text.labelLarge,
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -228,18 +345,21 @@ abstract final class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 22),
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.ink,
-          elevation: 2,
-          shadowColor: AppColors.shadow.withValues(alpha: 0.4),
-          side: BorderSide.none,
+          elevation: 0,
+          side: BorderSide(color: AppColors.line, width: 1.5),
           textStyle: text.labelLarge,
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.moss,
           textStyle: text.labelLarge,
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
         ),
       ),
       switchTheme: SwitchThemeData(
@@ -254,12 +374,14 @@ abstract final class AppTheme {
               : AppColors.sunken,
         ),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.sage,
-        foregroundColor: AppColors.mossDeep,
-        elevation: 3,
-        highlightElevation: 5,
-        shape: StadiumBorder(),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.moss,
+        foregroundColor: AppColors.onMoss,
+        elevation: 0,
+        highlightElevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -269,7 +391,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,

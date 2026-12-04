@@ -23,12 +23,16 @@ Demo content is separate from Supabase and is not uploaded when you connect.
 4. Go back to the main screen and open Profile > Switch demo member.
 5. Enter demo as Jordan; join Crochet; open Abigail's post and Send reply.
 6. Switch back to Abigail; open the post to show the reply.
-7. Restart on the same browser/port to demonstrate saved data.
+7. As Jordan, open People, accept Maya's starter request, and Connect with
+   Abigail. Switch to Abigail, accept Jordan in People, tap the message
+   button, and send a message. Switch back to Jordan to read and reply.
+8. Restart on the same browser/port to demonstrate saved data.
 
 The hosted version uses separate real accounts and works across devices.
 Use Refresh community or Refresh replies to retrieve another user's changes.
-This MVP does not yet have automatic live updates, photo uploads, private chat,
-connection requests, event RSVPs, or reporting/moderation. Meet up is a post type,
+This MVP does not yet have automatic live updates for the feed, photo uploads,
+event RSVPs, or reporting/moderation. Open chats check for new messages every
+few seconds in the hosted version. Meet up is a post type,
 not a scheduled event system. Legacy marketplace and guide files are retained
 for reference but are not linked into the community MVP.
 
@@ -44,6 +48,15 @@ for reference but are not linked into the community MVP.
    Projects set up before this file existed only need to run this second script.
    Existing communities can load before that migration. Run it before members
    start or edit their own communities in the connected app.
+   Finally run `supabase/migrations/202612040001_more_hobbies.sql`, which adds
+   sixteen more built-in communities. Without it, joining a new one fails.
+   Then run `supabase/migrations/202612040002_connections_messages.sql` for
+   connection requests and private messages. Until it runs, the People tab
+   shows a setup notice and the rest of the app keeps working.
+   Then run, in order, `202612040003_member_levels.sql` (experience levels),
+   `202612040004_gear_listings.sql` (Gear tab), and
+   `202612040005_gear_photos.sql` (the public `gear-photos` Storage bucket).
+   Until the gear scripts run, the Gear tab shows a setup notice.
 3. From the project Connect dialog or API settings, copy the project URL and
    publishable key (the legacy anon key also works). Never use a secret or
    service-role key in Flutter or in GitHub build variables.
@@ -74,7 +87,7 @@ replace both placeholders before using the Supabase launch option.
 
 - The app offers Sign in / Create account and no longer shows LOCAL DEMO.
 - Table Editor shows `hobbies`, `profiles`, `memberships`, `community_posts`,
-  and `community_comments`. The hobbies table has eight entries.
+  and `community_comments`. The hobbies table has 24 entries after running `202612040001_more_hobbies.sql`.
 - After registration, Authentication > Users shows the account and `profiles`
   contains its display name. Do not manually add passwords to any table.
 - Joining a hobby creates a membership; publishing and replying create rows

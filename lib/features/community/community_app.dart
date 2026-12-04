@@ -8,13 +8,15 @@ import '../../routing/routes.dart';
 import '../../state/community_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/soft.dart';
+import 'gear.dart';
+import 'people.dart';
+import 'settings.dart';
 
 void showError(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text('Unable to complete this action. $error')),
   );
 }
-
 
 // ---------------------------------------------------------------------------
 // Layout helpers
@@ -26,7 +28,7 @@ const wideBreakpoint = 1000.0;
 bool isWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideBreakpoint;
 
-/// The selected main tab: 0 Home, 1 Communities, 2 Profile.
+/// The selected main tab: 0 Home, 1 Communities, 2 Gear, 3 People, 4 Profile.
 final shellTab = ValueNotifier<int>(0);
 
 void selectTab(BuildContext context, int tab) {
@@ -92,6 +94,16 @@ typedef NavItem = ({String label, IconData icon, IconData selectedIcon});
 const navItems = <NavItem>[
   (label: 'Home', icon: Icons.home_outlined, selectedIcon: Icons.home_rounded),
   (label: 'Communities', icon: Icons.eco_outlined, selectedIcon: Icons.eco),
+  (
+    label: 'Gear',
+    icon: Icons.handyman_outlined,
+    selectedIcon: Icons.handyman_rounded,
+  ),
+  (
+    label: 'People',
+    icon: Icons.people_outline_rounded,
+    selectedIcon: Icons.people_rounded,
+  ),
   (
     label: 'Profile',
     icon: Icons.person_outline_rounded,
@@ -226,7 +238,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         const SizedBox(height: 8),
         if (!cloud)
           Text(
-            'Local demo · Saved on this device. Use different names to try two members. This is not a real login.',
+            'This is a local demo, saved on this device only. Enter a different name to try a second member. It is not a real login.',
             style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
           ),
         const SizedBox(height: 20),
@@ -239,9 +251,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 TextFormField(
                   controller: _name,
                   maxLength: 40,
-                  decoration: const InputDecoration(
-                    labelText: 'Display name',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Display name'),
                   validator: (v) =>
                       (v ?? '').trim().isEmpty ? 'Enter your name' : null,
                 ),
@@ -260,9 +270,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   controller: _password,
                   obscureText: true,
                   decoration: const InputDecoration(labelText: 'Password'),
-                  validator: (v) => (v ?? '').length < 6
-                      ? 'Use at least 6 characters'
-                      : null,
+                  validator: (v) =>
+                      (v ?? '').length < 6 ? 'Use at least 6 characters' : null,
                 ),
                 const SizedBox(height: 18),
               ],
@@ -275,13 +284,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 onPressed: _busy ? null : _submit,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(label),
-                    if (!_busy) ...[
-                      const SizedBox(width: 8),
-                      const Icon(Icons.arrow_forward_rounded, size: 18),
-                    ],
-                  ],
+                  children: [Text(label)],
                 ),
               ),
               if (cloud) ...[
@@ -308,29 +311,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final wide = isWide(context);
     final hero = WaveBanner(
-      eyebrow: 'Rooted in shared interests',
+      eyebrow: '',
+      background: AppColors.moss,
+      eyebrowColor: AppColors.onMoss,
+      subtitleColor: AppColors.onMoss.withValues(alpha: 0.82),
       title: 'Find your people.\nGrow together.',
       subtitle:
-          'Share what you make. Find someone to practice with. Make room for a new connection.',
-      sprig: true,
-      sprigSize: wide ? const Size(140, 210) : const Size(72, 108),
-      titleSize: wide ? 60 : 32,
-      minHeight: wide ? 0 : 290,
-      radius: wide ? 40 : 32,
-      waves: const [
-        AppColors.blushLight,
-        AppColors.sageLight,
-        AppColors.powder,
-      ],
+          'Pick a hobby, share what you are making, and learn from people '
+          'a few steps ahead of you.',
+      titleSize: wide ? 92 : 52,
       padding: wide
-          ? const EdgeInsets.fromLTRB(48, 48, 48, 140)
-          : const EdgeInsets.fromLTRB(24, 26, 24, 80),
-      leading: wide
-          ? const Padding(
-              padding: EdgeInsets.only(bottom: 72),
-              child: AppLogo(),
-            )
-          : null,
+          ? const EdgeInsets.fromLTRB(48, 56, 48, 48)
+          : const EdgeInsets.fromLTRB(22, 34, 22, 26),
     );
 
     if (wide) {
@@ -341,7 +333,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: hero),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppLogo(serif: true),
+                      const Spacer(),
+                      hero,
+                    ],
+                  ),
+                ),
                 const SizedBox(width: 24),
                 SizedBox(
                   width: 460,
@@ -425,8 +426,12 @@ class _SocialShellState extends State<SocialShell> {
       store: widget.store,
       tab: tab,
       onRefresh: _busy ? null : _refresh,
-      child: tab == 2
+      child: tab == 4
           ? SocialProfile(store: widget.store)
+          : tab == 3
+          ? PeoplePage(store: widget.store)
+          : tab == 2
+          ? GearPage(store: widget.store)
           : CommunityFeed(
               key: ValueKey(tab),
               store: widget.store,
@@ -483,21 +488,12 @@ class AppFrame extends StatelessWidget {
           ? AppBar(
               toolbarHeight: 64,
               titleSpacing: 20,
-              title: const Text(
-                'skill sprout',
-                style: TextStyle(
-                  fontFamily: 'Fraunces',
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.4,
-                  color: AppColors.ink,
-                ),
-              ),
+              title: const AppLogo(),
               actions: [
                 if (!store.isCloud)
-                  const Center(
+                  Center(
                     child: PillTag(
-                      'LOCAL DEMO',
+                      'Local demo',
                       height: 28,
                       textColor: AppColors.mossDeep,
                     ),
@@ -507,6 +503,12 @@ class AppFrame extends StatelessWidget {
                   icon: Icons.refresh_rounded,
                   tooltip: 'Refresh community',
                   onPressed: onRefresh,
+                ),
+                const SizedBox(width: 8),
+                SoftIconButton(
+                  icon: Icons.tune_rounded,
+                  tooltip: 'Settings',
+                  onPressed: () => openSettings(context, store),
                 ),
                 const SizedBox(width: 16),
               ],
@@ -544,17 +546,22 @@ class PillNavBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(34),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.line),
             boxShadow: AppDecor.raised(1.5),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               for (final (i, item) in navItems.indexed)
-                _NavPill(
-                  item: item,
-                  selected: i == tab,
-                  onTap: () => onSelect(i),
+                // Only the selected pill shows a label, so only it shrinks.
+                Flexible(
+                  flex: i == tab ? 1 : 0,
+                  child: _NavPill(
+                    item: item,
+                    selected: i == tab,
+                    onTap: () => onSelect(i),
+                  ),
                 ),
             ],
           ),
@@ -581,8 +588,10 @@ class _NavPill extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.sage : Colors.transparent,
-        shape: const StadiumBorder(),
+        color: selected ? AppColors.moss : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -591,23 +600,27 @@ class _NavPill extends StatelessWidget {
             curve: Curves.easeOutCubic,
             height: 48,
             constraints: const BoxConstraints(minWidth: 48),
-            padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 12),
+            padding: EdgeInsets.symmetric(horizontal: selected ? 16 : 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   selected ? item.selectedIcon : item.icon,
                   size: 21,
-                  color: selected ? AppColors.mossDeep : AppColors.inkMuted,
+                  color: selected ? AppColors.onMoss : AppColors.inkMuted,
                 ),
                 if (selected) ...[
                   const SizedBox(width: 8),
-                  Text(
-                    item.label,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.mossDeep,
+                  Flexible(
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onMoss,
+                      ),
                     ),
                   ),
                 ],
@@ -630,7 +643,7 @@ class SideBar extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 24, 18, 20),
-      decoration: AppDecor.card(radius: 32),
+      decoration: AppDecor.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -648,10 +661,19 @@ class SideBar extends StatelessWidget {
                 onTap: () => selectTab(context, i),
               ),
             ),
+          _SideItem(
+            item: (
+              label: 'Settings',
+              icon: Icons.tune_rounded,
+              selectedIcon: Icons.tune_rounded,
+            ),
+            selected: false,
+            onTap: () => openSettings(context, store),
+          ),
           const SizedBox(height: 22),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 6),
-            child: Text('YOUR COMMUNITIES', style: eyebrowStyle),
+            child: Text('Your communities', style: eyebrowStyle),
           ),
           const SizedBox(height: 10),
           Expanded(
@@ -708,8 +730,8 @@ class SideBar extends StatelessWidget {
           const SizedBox(height: 8),
           FilledButton(
             style: pillStyle(
-              background: AppColors.blush,
-              foreground: AppColors.blushInk,
+              background: AppColors.marigold,
+              foreground: AppColors.onMarigold,
               height: 52,
             ),
             onPressed: store.joined.isEmpty
@@ -740,7 +762,7 @@ class SideBar extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!store.isCloud) const PillTag('DEMO', height: 24),
+              if (!store.isCloud) const PillTag('Demo', height: 24),
               const SizedBox(width: 6),
               SoftIconButton(
                 icon: Icons.refresh_rounded,
@@ -774,13 +796,15 @@ class _SideItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.mossDeep : AppColors.inkMuted;
+    final color = selected ? AppColors.onMoss : AppColors.inkMuted;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.sage : Colors.transparent,
-        shape: const StadiumBorder(),
+        color: selected ? AppColors.moss : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -796,12 +820,16 @@ class _SideItem extends StatelessWidget {
                     color: color,
                   ),
                   const SizedBox(width: 12),
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: color,
+                  Flexible(
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
                     ),
                   ),
                 ],
@@ -879,8 +907,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
   @override
   Widget build(BuildContext context) {
     final wide = isWide(context);
-    final showRail =
-        wide && widget.hobby == null && !widget.communitiesOnly;
+    final showRail = wide && widget.hobby == null && !widget.communitiesOnly;
     return LayoutBuilder(
       builder: (context, constraints) {
         final rail = showRail && constraints.maxWidth >= 980;
@@ -929,23 +956,16 @@ class _CommunityFeedState extends State<CommunityFeed> {
     final store = widget.store, hobby = widget.hobby;
     if (hobby != null) {
       final joined = store.joined.contains(hobby.id);
-      final deep = deepen(hobby.tint);
+      final ink = onTint(hobby.tint);
       return WaveBanner(
-        background: pastel(hobby.tint, 0.38),
-        waves: [
-          pastel(hobby.tint, 0.18),
-          AppColors.surface.withValues(alpha: 0.55),
-          AppColors.sageLight,
-        ],
-        eyebrow: 'A place to grow together',
-        eyebrowColor: deep,
+        background: hobby.tint,
+        eyebrow: '',
+        eyebrowColor: ink,
         title: hobby.name,
-        titleSize: wide ? 46 : 38,
+        titleSize: wide ? 72 : 48,
         subtitle: hobby.tagline,
-        subtitleColor: deep,
-        sprig: true,
-        minHeight: wide ? 300 : 0,
-        padding: EdgeInsets.fromLTRB(wide ? 32 : 20, 20, wide ? 32 : 20, 72),
+        subtitleColor: ink.withValues(alpha: 0.85),
+        padding: EdgeInsets.fromLTRB(wide ? 32 : 20, 24, wide ? 32 : 20, 24),
         leading: Padding(
           padding: const EdgeInsets.only(bottom: 20),
           child: Row(
@@ -981,16 +1001,16 @@ class _CommunityFeedState extends State<CommunityFeed> {
                   store.creatorOf(hobby.id) == store.userId
                       ? 'Started by you'
                       : 'Started by ${store.author(store.creatorOf(hobby.id)!)}',
-                  color: AppColors.surface.withValues(alpha: 0.8),
-                  textColor: AppColors.ink,
+                  color: ink.withValues(alpha: 0.14),
+                  textColor: ink,
                   icon: Icons.eco_outlined,
                   height: 30,
                 ),
               if (joined)
-                const PillTag(
+                PillTag(
                   'Joined',
-                  color: AppColors.moss,
-                  textColor: Colors.white,
+                  color: ink.withValues(alpha: 0.14),
+                  textColor: ink,
                   icon: Icons.check_rounded,
                   height: 30,
                 ),
@@ -1000,10 +1020,22 @@ class _CommunityFeedState extends State<CommunityFeed> {
                         background: AppColors.surface,
                         foreground: AppColors.ink,
                       )
-                    : pillStyle(),
+                    : pillStyle(background: ink, foreground: hobby.tint),
                 onPressed: _busy ? null : () => _toggleJoin(hobby),
                 child: Text(joined ? 'Leave community' : 'Join community'),
               ),
+              if (joined)
+                FilledButton.icon(
+                  style: pillStyle(
+                    background: ink.withValues(alpha: 0.14),
+                    foreground: ink,
+                  ),
+                  onPressed: () => pickLevel(context, store, hobby),
+                  icon: const Icon(Icons.signal_cellular_alt_rounded, size: 18),
+                  label: Text(
+                    'Your level: ${store.levelOf(store.userId!, hobby.id)?.label ?? 'Beginner'}',
+                  ),
+                ),
             ],
           ),
         ),
@@ -1011,31 +1043,21 @@ class _CommunityFeedState extends State<CommunityFeed> {
     }
     if (widget.communitiesOnly) {
       return WaveBanner(
-        background: AppColors.powderLight,
-        waves: [
-          AppColors.surface.withValues(alpha: 0.6),
-          AppColors.sageLight,
-          AppColors.blushLight,
-        ],
-        eyebrow: 'Find your corner',
-        eyebrowColor: AppColors.powderInk,
+        eyebrow: plural(store.hobbies.length, 'community', 'communities'),
         title: wide
             ? 'Shared interests. Common ground.'
             : 'Shared interests.\nCommon ground.',
-        titleSize: wide ? 40 : 26,
-        minHeight: wide ? 190 : 150,
-        padding: EdgeInsets.fromLTRB(wide ? 36 : 22, wide ? 34 : 22, 22, 60),
+        titleSize: wide ? 56 : 38,
+        padding: EdgeInsets.fromLTRB(wide ? 32 : 20, 28, 20, 22),
       );
     }
     return WaveBanner(
       eyebrow: 'Hello, ${store.name}',
       title: 'Something good\nis growing here.',
-      subtitle: 'A project to share. A question to ask. Someone who gets it.',
-      titleSize: wide ? 40 : 26,
-      sprig: true,
-      sprigSize: wide ? const Size(90, 135) : const Size(60, 90),
-      minHeight: wide ? 230 : 0,
-      padding: EdgeInsets.fromLTRB(wide ? 36 : 22, wide ? 34 : 22, 22, 64),
+      subtitle:
+          'Share a project, ask a question, or find someone to practice with.',
+      titleSize: wide ? 56 : 38,
+      padding: EdgeInsets.fromLTRB(wide ? 32 : 20, 28, 20, 22),
     );
   }
 
@@ -1058,8 +1080,8 @@ class _CommunityFeedState extends State<CommunityFeed> {
           ),
           FilledButton(
             style: pillStyle(
-              background: AppColors.blush,
-              foreground: AppColors.blushInk,
+              background: AppColors.marigold,
+              foreground: AppColors.onMarigold,
               height: 42,
             ),
             onPressed: () => openCommunityEditor(context, store),
@@ -1121,7 +1143,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
               crossAxisCount: math.max(2, (constraints.maxWidth / 250).floor()),
               mainAxisSpacing: wide ? 20 : 14,
               crossAxisSpacing: wide ? 20 : 14,
-              mainAxisExtent: wide ? 176 : 122,
+              mainAxisExtent: wide ? 184 : 148,
             ),
             itemBuilder: (context, i) => HobbyTile(
               hobby: hobbies[i],
@@ -1176,8 +1198,8 @@ class _CommunityFeedState extends State<CommunityFeed> {
           ),
           FilledButton(
             style: pillStyle(
-              background: AppColors.blush,
-              foreground: AppColors.blushInk,
+              background: AppColors.marigold,
+              foreground: AppColors.onMarigold,
               height: 42,
             ),
             onPressed: canPost
@@ -1273,57 +1295,57 @@ class HobbyTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => SoftCard(
-    color: pastel(hobby.tint, 0.32),
-    radius: large ? 30 : 26,
-    padding: EdgeInsets.all(large ? 20 : 16),
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            HobbyBadge(hobby, size: large ? 46 : 38, onPastel: true),
-            const Spacer(),
-            if (joined)
-              const PillTag(
-                'Joined',
-                color: AppColors.moss,
-                textColor: Colors.white,
-                height: 22,
+  Widget build(BuildContext context) {
+    final ink = onTint(hobby.tint);
+    return SeedPacket(
+      color: hobby.tint,
+      onTap: onTap,
+      padding: EdgeInsets.fromLTRB(14, large ? 20 : 16, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(hobby.icon, size: large ? 26 : 22, color: ink),
+              const Spacer(),
+              if (joined)
+                PillTag(
+                  'Joined',
+                  color: ink,
+                  textColor: hobby.tint,
+                  icon: Icons.check_rounded,
+                  height: 22,
+                ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                hobby.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: packetType(large ? 30 : 23, color: ink),
               ),
-          ],
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              hobby.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: large ? 18 : 15,
-                fontWeight: FontWeight.w700,
+              const SizedBox(height: 4),
+              Text(
+                hobby.tagline,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: large ? 13 : 12,
+                  color: ink.withValues(alpha: 0.82),
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              hobby.tagline,
-              maxLines: large ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: large ? 13 : 12,
-                color: deepen(hobby.tint),
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Rail extends StatelessWidget {
@@ -1473,6 +1495,7 @@ class PostCard extends StatelessWidget {
     final kind = '${post['kind']}';
     final (kindBg, kindFg) = kindColors(kind);
     final author = store.author(post['author_id']);
+    final level = store.levelOf('${post['author_id']}', '${post['hobby_id']}');
     final created = DateTime.tryParse('${post['created_at'] ?? ''}');
     final replies = store.replies(post['id']).length;
     return SoftCard(
@@ -1489,7 +1512,7 @@ class PostCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   hobby.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.moss,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -1521,10 +1544,28 @@ class PostCard extends StatelessWidget {
               InitialAvatar(author, size: openable ? 26 : 32),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  created == null
-                      ? author
-                      : '$author · ${timeAgo(created.toLocal())}',
+                child: Text.rich(
+                  TextSpan(
+                    text: author,
+                    children: [
+                      if (level != null)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: LevelTag(level),
+                          ),
+                        ),
+                      if (created != null)
+                        TextSpan(
+                          text: '  ${timeAgo(created.toLocal())}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.inkMuted,
+                          ),
+                        ),
+                    ],
+                  ),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
@@ -1532,7 +1573,8 @@ class PostCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
+              const SizedBox(width: 8),
+              Icon(
                 Icons.chat_bubble_outline_rounded,
                 size: 15,
                 color: AppColors.moss,
@@ -1540,10 +1582,7 @@ class PostCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 plural(replies, 'reply', 'replies'),
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.inkMuted,
-                ),
+                style: TextStyle(fontSize: 13, color: AppColors.inkMuted),
               ),
             ],
           ),
@@ -1603,7 +1642,7 @@ class _ComposePostState extends State<ComposePost> {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         value,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: AppColors.inkMuted,
@@ -1649,7 +1688,10 @@ class _ComposePostState extends State<ComposePost> {
                   decoration: InputDecoration(
                     prefixIcon: Padding(
                       padding: const EdgeInsets.all(10),
-                      child: HobbyBadge(widget.store.hobbyFor(_hobby), size: 28),
+                      child: HobbyBadge(
+                        widget.store.hobbyFor(_hobby),
+                        size: 28,
+                      ),
                     ),
                   ),
                   items: [
@@ -1659,9 +1701,7 @@ class _ComposePostState extends State<ComposePost> {
                         child: Text(widget.store.hobbyFor(id).name),
                       ),
                   ],
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _hobby = v!),
+                  onChanged: _busy ? null : (v) => setState(() => _hobby = v!),
                 ),
                 const SizedBox(height: 20),
                 label('Post type'),
@@ -1796,6 +1836,10 @@ class _PostDetailState extends State<PostDetail> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _ReplyBubble(
+                      level: store.levelOf(
+                        '${reply['author_id']}',
+                        '${widget.post['hobby_id']}',
+                      ),
                       author: store.author(reply['author_id']),
                       body: '${reply['body']}',
                       mine: reply['author_id'] == store.userId,
@@ -1847,9 +1891,7 @@ class _PostDetailState extends State<PostDetail> {
                 else
                   Text(
                     'Join this community from the Communities tab to reply.',
-                    style: text.bodyMedium?.copyWith(
-                      color: AppColors.inkMuted,
-                    ),
+                    style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
                   ),
               ],
             ),
@@ -1862,12 +1904,14 @@ class _PostDetailState extends State<PostDetail> {
 
 class _ReplyBubble extends StatelessWidget {
   const _ReplyBubble({
+    this.level,
     required this.author,
     required this.body,
     required this.mine,
   });
   final String author, body;
   final bool mine;
+  final MemberLevel? level;
 
   @override
   Widget build(BuildContext context) {
@@ -1895,13 +1939,20 @@ class _ReplyBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  author,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: avatarInk,
-                  ),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      author,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: avatarInk,
+                      ),
+                    ),
+                    ?level == null ? null : LevelTag(level!),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(body),
@@ -2069,7 +2120,8 @@ class _SocialProfileState extends State<SocialProfile> {
                   for (final id in store.joined)
                     _CommunityChip(
                       hobby: store.hobbyFor(id),
-                      onTap: () => openCommunity(context, store, store.hobbyFor(id)),
+                      onTap: () =>
+                          openCommunity(context, store, store.hobbyFor(id)),
                     ),
                 ],
               ),
@@ -2159,9 +2211,7 @@ class _CommunityEditorState extends State<CommunityEditor> {
   @override
   void initState() {
     super.initState();
-    final row = _editing
-        ? widget.store.communityRow(widget.editing!.id)
-        : null;
+    final row = _editing ? widget.store.communityRow(widget.editing!.id) : null;
     _name = TextEditingController(
       text: widget.editing?.name ?? widget.initialName,
     );
@@ -2241,7 +2291,7 @@ class _CommunityEditorState extends State<CommunityEditor> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Text(
         value,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: AppColors.inkMuted,
@@ -2279,9 +2329,7 @@ class _CommunityEditorState extends State<CommunityEditor> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  _editing
-                      ? 'Changes show up for every member right away.'
-                      : 'Plant a corner for a hobby that is missing. You will be its first member.',
+                  _editing ? 'Changes show up for every member right away.' : 'Plant a corner for a hobby that is missing. You will be its first member.',
                   style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
                 ),
                 const SizedBox(height: 22),
@@ -2455,13 +2503,92 @@ class _PickerCircle extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            child: SizedBox.square(
-              dimension: 44,
-              child: Center(child: child),
-            ),
+            child: SizedBox.square(dimension: 44, child: Center(child: child)),
           ),
         ),
       ),
     ),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Experience levels
+// ---------------------------------------------------------------------------
+
+/// A member's self-chosen level in one community.
+class LevelTag extends StatelessWidget {
+  const LevelTag(this.level, {super.key});
+  final MemberLevel level;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: level.description,
+    child: PillTag(
+      level.label,
+      height: 20,
+      color: level.index >= MemberLevel.experienced.index
+          ? AppColors.marigold.withValues(alpha: AppColors.isDark ? 0.25 : 0.3)
+          : AppColors.powderLight,
+      textColor: level.index >= MemberLevel.experienced.index
+          ? (AppColors.isDark ? AppColors.marigold : AppColors.onMarigold)
+          : AppColors.powderInk,
+    ),
+  );
+}
+
+Future<void> pickLevel(
+  BuildContext context,
+  CommunityStore store,
+  Hobby hobby,
+) async {
+  final current = store.levelOf(store.userId!, hobby.id);
+  final picked = await showModalBottomSheet<MemberLevel>(
+    context: context,
+    builder: (context) {
+      final text = Theme.of(context).textTheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Your level in ${hobby.name}', style: text.titleLarge),
+              const SizedBox(height: 4),
+              Text(
+                'Shown next to your posts and replies in this community.',
+                style: text.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              for (final level in MemberLevel.values)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  selected: level == current,
+                  selectedTileColor: AppColors.sage,
+                  selectedColor: AppColors.ink,
+                  title: Text(
+                    level.label,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(level.description),
+                  trailing: level == current
+                      ? Icon(Icons.check_rounded, color: AppColors.moss)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(level),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (picked == null || picked == current) return;
+  try {
+    await store.setLevel(hobby.id, picked);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
 }

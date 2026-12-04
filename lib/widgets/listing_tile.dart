@@ -114,7 +114,7 @@ class _ListingOpener extends StatelessWidget {
       middleColor: AppColors.paper,
       closedShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: AppColors.line),
       ),
       openBuilder: (_, _) => ListingDetailScreen(listing: listing),
       closedBuilder: (_, _) => closed,
