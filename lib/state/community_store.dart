@@ -10,6 +10,9 @@ import '../models/hobby.dart';
 
 typedef RecordData = Map<String, dynamic>;
 
+/// Where the signed-in member stands with another member.
+enum PeerStatus { none, requested, incoming, connected }
+
 /// The social MVP's data boundary. Demo data never mixes with hosted data.
 class CommunityStore extends ChangeNotifier {
   CommunityStore({this.client, this.persistDemo = true});
@@ -24,6 +27,14 @@ class CommunityStore extends ChangeNotifier {
   List<RecordData> posts = [];
   List<RecordData> comments = [];
   List<RecordData> memberships = [];
+
+  /// Connection requests (pending or accepted) and private messages that
+  /// involve the signed-in member.
+  List<RecordData> connections = [];
+  List<RecordData> messages = [];
+
+  /// False when the hosted database has not run the connections migration.
+  bool socialAvailable = true;
 
   /// Communities started by members. The built-in ones live in MockData.
   List<RecordData> communities = [];
@@ -104,6 +115,10 @@ class CommunityStore extends ChangeNotifier {
         communities = data['communities'] == null
             ? []
             : _rows(data['communities']);
+        connections = data['connections'] == null
+            ? []
+            : _rows(data['connections']);
+        messages = data['messages'] == null ? [] : _rows(data['messages']);
       } else {
         _seed();
       }
@@ -168,6 +183,8 @@ class CommunityStore extends ChangeNotifier {
           'comments': comments,
           'memberships': memberships,
           'communities': communities,
+          'connections': connections,
+          'messages': messages,
         }),
       );
     }
@@ -208,6 +225,14 @@ class CommunityStore extends ChangeNotifier {
     userId = 'demo-${name.toLowerCase()}';
     if (!profiles.any((p) => p['id'] == userId)) {
       profiles.add({'id': userId, 'display_name': name, 'bio': ''});
+      // A friendly first request so the People tab has something to show.
+      connections.add({
+        'id': 'conn-${DateTime.now().microsecondsSinceEpoch}',
+        'requester_id': 'seed-maya',
+        'addressee_id': userId,
+        'status': 'pending',
+        'created_at': DateTime.now().toIso8601String(),
+      });
     }
     await _save();
   }
@@ -232,11 +257,37 @@ class CommunityStore extends ChangeNotifier {
       comments = _rows(result[2]);
       memberships = _rows(result[3]);
       final builtIn = {for (final h in MockData.hobbies) h.id};
-      communities = _rows(
-        result[4],
-      ).where((row) => !builtIn.contains(row['id'])).toList();
+      communities = _rows(result[4])
+          .where((row) => !builtIn.contains(row['id']))
+          .toList();
+      await _loadSocial();
     }
     notifyListeners();
+  }
+
+  /// Fetches only connections and messages, for polling an open chat.
+  Future<void> refreshSocial() async {
+    if (isCloud && signedIn) {
+      await _loadSocial();
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadSocial() async {
+    try {
+      final result = await Future.wait([
+        client!.from('connections').select(),
+        client!.from('messages').select().order('created_at'),
+      ]);
+      connections = _rows(result[0]);
+      messages = _rows(result[1]);
+      socialAvailable = true;
+    } on PostgrestException {
+      // The connections migration has not been run; keep the rest working.
+      connections = [];
+      messages = [];
+      socialAvailable = false;
+    }
   }
 
   void _requireUser() {
@@ -361,8 +412,141 @@ class CommunityStore extends ChangeNotifier {
       comments = [];
       memberships = [];
       communities = [];
+      connections = [];
+      messages = [];
     }
     notifyListeners();
+  }
+
+  // -------------------------------------------------------------------------
+  // Connections and private messages
+  // -------------------------------------------------------------------------
+
+  /// Every other member, by name.
+  List<RecordData> get people =>
+      profiles.where((p) => p['id'] != userId).toList()..sort(
+        (a, b) => '${a['display_name']}'.toLowerCase().compareTo(
+          '${b['display_name']}'.toLowerCase(),
+        ),
+      );
+
+  RecordData? connectionWith(String otherId) {
+    for (final c in connections) {
+      final pair = {c['requester_id'], c['addressee_id']};
+      if (pair.contains(userId) && pair.contains(otherId)) return c;
+    }
+    return null;
+  }
+
+  PeerStatus peerStatus(String otherId) {
+    final c = connectionWith(otherId);
+    if (c == null) return PeerStatus.none;
+    if (c['status'] == 'accepted') return PeerStatus.connected;
+    return c['requester_id'] == userId
+        ? PeerStatus.requested
+        : PeerStatus.incoming;
+  }
+
+  List<String> _peopleWhere(PeerStatus state) => [
+    for (final p in people)
+      if (peerStatus(p['id'] as String) == state) p['id'] as String,
+  ];
+
+  List<String> get incomingRequests => _peopleWhere(PeerStatus.incoming);
+  List<String> get connectedPeople => _peopleWhere(PeerStatus.connected);
+
+  void _requireSocial() {
+    _requireUser();
+    if (!socialAvailable) {
+      throw StateError(
+        'Connections are not set up yet. Run the connections migration.',
+      );
+    }
+  }
+
+  Future<void> requestConnection(String otherId) async {
+    _requireSocial();
+    if (otherId == userId) {
+      throw ArgumentError('You cannot connect to yourself.');
+    }
+    if (connectionWith(otherId) != null) return;
+    final data = {
+      'requester_id': userId,
+      'addressee_id': otherId,
+      'status': 'pending',
+    };
+    if (isCloud) {
+      connections.add(
+        await client!.from('connections').insert(data).select().single(),
+      );
+    } else {
+      connections.add({
+        ...data,
+        'id': 'conn-${DateTime.now().microsecondsSinceEpoch}',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    }
+    await _save();
+  }
+
+  Future<void> acceptConnection(String otherId) async {
+    _requireSocial();
+    final c = connectionWith(otherId);
+    if (c == null || c['addressee_id'] != userId) {
+      throw StateError('There is no request from this member to accept.');
+    }
+    if (isCloud) {
+      await client!
+          .from('connections')
+          .update({'status': 'accepted'})
+          .eq('id', c['id']);
+    }
+    c['status'] = 'accepted';
+    await _save();
+  }
+
+  /// Declines or cancels a request, or removes an existing connection.
+  Future<void> removeConnection(String otherId) async {
+    _requireSocial();
+    final c = connectionWith(otherId);
+    if (c == null) return;
+    if (isCloud) await client!.from('connections').delete().eq('id', c['id']);
+    connections.remove(c);
+    await _save();
+  }
+
+  /// Messages between the signed-in member and [otherId], oldest first.
+  List<RecordData> conversation(String otherId) => messages
+      .where(
+        (m) =>
+            (m['sender_id'] == userId && m['recipient_id'] == otherId) ||
+            (m['sender_id'] == otherId && m['recipient_id'] == userId),
+      )
+      .toList();
+
+  Future<void> sendMessage(String otherId, String body) async {
+    _requireSocial();
+    if (peerStatus(otherId) != PeerStatus.connected) {
+      throw StateError('Connect with this member before messaging.');
+    }
+    final text = body.trim();
+    if (text.isEmpty) throw ArgumentError('Write a message first.');
+    if (text.length > 2000) {
+      throw ArgumentError('Keep messages under 2000 characters.');
+    }
+    final data = {'sender_id': userId, 'recipient_id': otherId, 'body': text};
+    if (isCloud) {
+      messages.add(
+        await client!.from('messages').insert(data).select().single(),
+      );
+    } else {
+      messages.add({
+        ...data,
+        'id': 'msg-${DateTime.now().microsecondsSinceEpoch}',
+        'created_at': DateTime.now().toIso8601String(),
+      });
+    }
+    await _save();
   }
 
   // -------------------------------------------------------------------------
@@ -451,7 +635,9 @@ class CommunityStore extends ChangeNotifier {
     _requireUser();
     final row = communityRow(hobbyId);
     if (row == null || row['created_by'] != userId) {
-      throw StateError('Only the person who started this community can edit it.');
+      throw StateError(
+        'Only the person who started this community can edit it.',
+      );
     }
     final data = _checkCommunity(name, tagline, icon, tint, editing: hobbyId);
     if (isCloud) {

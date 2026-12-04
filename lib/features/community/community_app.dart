@@ -8,13 +8,13 @@ import '../../routing/routes.dart';
 import '../../state/community_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/soft.dart';
+import 'people.dart';
 
 void showError(BuildContext context, Object error) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text('Unable to complete this action. $error')),
   );
 }
-
 
 // ---------------------------------------------------------------------------
 // Layout helpers
@@ -26,7 +26,7 @@ const wideBreakpoint = 1000.0;
 bool isWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideBreakpoint;
 
-/// The selected main tab: 0 Home, 1 Communities, 2 Profile.
+/// The selected main tab: 0 Home, 1 Communities, 2 People, 3 Profile.
 final shellTab = ValueNotifier<int>(0);
 
 void selectTab(BuildContext context, int tab) {
@@ -92,6 +92,11 @@ typedef NavItem = ({String label, IconData icon, IconData selectedIcon});
 const navItems = <NavItem>[
   (label: 'Home', icon: Icons.home_outlined, selectedIcon: Icons.home_rounded),
   (label: 'Communities', icon: Icons.eco_outlined, selectedIcon: Icons.eco),
+  (
+    label: 'People',
+    icon: Icons.people_outline_rounded,
+    selectedIcon: Icons.people_rounded,
+  ),
   (
     label: 'Profile',
     icon: Icons.person_outline_rounded,
@@ -239,9 +244,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 TextFormField(
                   controller: _name,
                   maxLength: 40,
-                  decoration: const InputDecoration(
-                    labelText: 'Display name',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Display name'),
                   validator: (v) =>
                       (v ?? '').trim().isEmpty ? 'Enter your name' : null,
                 ),
@@ -260,9 +263,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   controller: _password,
                   obscureText: true,
                   decoration: const InputDecoration(labelText: 'Password'),
-                  validator: (v) => (v ?? '').length < 6
-                      ? 'Use at least 6 characters'
-                      : null,
+                  validator: (v) =>
+                      (v ?? '').length < 6 ? 'Use at least 6 characters' : null,
                 ),
                 const SizedBox(height: 18),
               ],
@@ -310,8 +312,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final hero = WaveBanner(
       eyebrow: 'Rooted in shared interests',
       title: 'Find your people.\nGrow together.',
-      subtitle:
-          'Share what you make. Find someone to practice with. Make room for a new connection.',
+      subtitle: 'Share what you make. Find someone to practice with. Make room for a new connection.',
       sprig: true,
       sprigSize: wide ? const Size(140, 210) : const Size(72, 108),
       titleSize: wide ? 60 : 32,
@@ -425,8 +426,10 @@ class _SocialShellState extends State<SocialShell> {
       store: widget.store,
       tab: tab,
       onRefresh: _busy ? null : _refresh,
-      child: tab == 2
+      child: tab == 3
           ? SocialProfile(store: widget.store)
+          : tab == 2
+          ? PeoplePage(store: widget.store)
           : CommunityFeed(
               key: ValueKey(tab),
               store: widget.store,
@@ -551,10 +554,14 @@ class PillNavBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               for (final (i, item) in navItems.indexed)
-                _NavPill(
-                  item: item,
-                  selected: i == tab,
-                  onTap: () => onSelect(i),
+                // Only the selected pill shows a label, so only it shrinks.
+                Flexible(
+                  flex: i == tab ? 1 : 0,
+                  child: _NavPill(
+                    item: item,
+                    selected: i == tab,
+                    onTap: () => onSelect(i),
+                  ),
                 ),
             ],
           ),
@@ -591,7 +598,7 @@ class _NavPill extends StatelessWidget {
             curve: Curves.easeOutCubic,
             height: 48,
             constraints: const BoxConstraints(minWidth: 48),
-            padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 12),
+            padding: EdgeInsets.symmetric(horizontal: selected ? 16 : 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -602,12 +609,16 @@ class _NavPill extends StatelessWidget {
                 ),
                 if (selected) ...[
                   const SizedBox(width: 8),
-                  Text(
-                    item.label,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.mossDeep,
+                  Flexible(
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.mossDeep,
+                      ),
                     ),
                   ),
                 ],
@@ -879,8 +890,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
   @override
   Widget build(BuildContext context) {
     final wide = isWide(context);
-    final showRail =
-        wide && widget.hobby == null && !widget.communitiesOnly;
+    final showRail = wide && widget.hobby == null && !widget.communitiesOnly;
     return LayoutBuilder(
       builder: (context, constraints) {
         final rail = showRail && constraints.maxWidth >= 980;
@@ -1540,10 +1550,7 @@ class PostCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 plural(replies, 'reply', 'replies'),
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.inkMuted,
-                ),
+                style: const TextStyle(fontSize: 13, color: AppColors.inkMuted),
               ),
             ],
           ),
@@ -1649,7 +1656,10 @@ class _ComposePostState extends State<ComposePost> {
                   decoration: InputDecoration(
                     prefixIcon: Padding(
                       padding: const EdgeInsets.all(10),
-                      child: HobbyBadge(widget.store.hobbyFor(_hobby), size: 28),
+                      child: HobbyBadge(
+                        widget.store.hobbyFor(_hobby),
+                        size: 28,
+                      ),
                     ),
                   ),
                   items: [
@@ -1659,9 +1669,7 @@ class _ComposePostState extends State<ComposePost> {
                         child: Text(widget.store.hobbyFor(id).name),
                       ),
                   ],
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _hobby = v!),
+                  onChanged: _busy ? null : (v) => setState(() => _hobby = v!),
                 ),
                 const SizedBox(height: 20),
                 label('Post type'),
@@ -1847,9 +1855,7 @@ class _PostDetailState extends State<PostDetail> {
                 else
                   Text(
                     'Join this community from the Communities tab to reply.',
-                    style: text.bodyMedium?.copyWith(
-                      color: AppColors.inkMuted,
-                    ),
+                    style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
                   ),
               ],
             ),
@@ -2069,7 +2075,8 @@ class _SocialProfileState extends State<SocialProfile> {
                   for (final id in store.joined)
                     _CommunityChip(
                       hobby: store.hobbyFor(id),
-                      onTap: () => openCommunity(context, store, store.hobbyFor(id)),
+                      onTap: () =>
+                          openCommunity(context, store, store.hobbyFor(id)),
                     ),
                 ],
               ),
@@ -2159,9 +2166,7 @@ class _CommunityEditorState extends State<CommunityEditor> {
   @override
   void initState() {
     super.initState();
-    final row = _editing
-        ? widget.store.communityRow(widget.editing!.id)
-        : null;
+    final row = _editing ? widget.store.communityRow(widget.editing!.id) : null;
     _name = TextEditingController(
       text: widget.editing?.name ?? widget.initialName,
     );
@@ -2279,9 +2284,7 @@ class _CommunityEditorState extends State<CommunityEditor> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  _editing
-                      ? 'Changes show up for every member right away.'
-                      : 'Plant a corner for a hobby that is missing. You will be its first member.',
+                  _editing ? 'Changes show up for every member right away.' : 'Plant a corner for a hobby that is missing. You will be its first member.',
                   style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
                 ),
                 const SizedBox(height: 22),
@@ -2455,10 +2458,7 @@ class _PickerCircle extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            child: SizedBox.square(
-              dimension: 44,
-              child: Center(child: child),
-            ),
+            child: SizedBox.square(dimension: 44, child: Center(child: child)),
           ),
         ),
       ),
