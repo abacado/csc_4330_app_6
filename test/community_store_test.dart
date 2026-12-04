@@ -197,4 +197,52 @@ void main() {
     await store.enterDemo('Jordan');
     expect(store.levelOf('demo-abigail', 'crochet'), MemberLevel.experienced);
   });
+
+  test('members list gear, and only owners can change their listings', () async {
+    final store = CommunityStore(persistDemo: false);
+    addTearDown(store.dispose);
+    await store.initialize();
+    expect(store.listings, hasLength(2)); // demo seed items
+    await store.enterDemo('Abigail');
+    await expectLater(
+      store.createListing(
+        hobbyId: 'crochet',
+        title: '  ',
+        description: '',
+        kind: 'Trade',
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      store.createListing(
+        hobbyId: 'crochet',
+        title: 'Hooks',
+        description: '',
+        kind: 'Sell',
+      ),
+      throwsArgumentError,
+    );
+    final item = await store.createListing(
+      hobbyId: 'crochet',
+      title: 'Set of bamboo hooks',
+      description: 'Sizes 3 to 6 mm.',
+      kind: 'Give away',
+    );
+    expect(store.listings.first['id'], item['id']);
+    await store.setListingClaimed(item['id'], true);
+    expect(item['status'], 'claimed');
+
+    await store.signOut();
+    await store.enterDemo('Jordan');
+    await expectLater(
+      store.setListingClaimed(item['id'], false),
+      throwsStateError,
+    );
+    await expectLater(store.deleteListing(item['id']), throwsStateError);
+
+    await store.signOut();
+    await store.enterDemo('Abigail');
+    await store.deleteListing(item['id']);
+    expect(store.listings.where((l) => l['id'] == item['id']), isEmpty);
+  });
 }

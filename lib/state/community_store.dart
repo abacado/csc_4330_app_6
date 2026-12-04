@@ -54,6 +54,14 @@ class CommunityStore extends ChangeNotifier {
   /// False when the hosted database has not run the connections migration.
   bool socialAvailable = true;
 
+  /// Gear and materials members trade, lend, or give away, newest first.
+  List<RecordData> listings = [];
+
+  /// False when the hosted database has not run the gear migration.
+  bool gearAvailable = true;
+
+  static const listingKinds = ['Trade', 'Lend', 'Give away'];
+
   /// Communities started by members. The built-in ones live in MockData.
   List<RecordData> communities = [];
   bool get signedIn => userId != null;
@@ -137,8 +145,12 @@ class CommunityStore extends ChangeNotifier {
             ? []
             : _rows(data['connections']);
         messages = data['messages'] == null ? [] : _rows(data['messages']);
+        listings = data['listings'] == null
+            ? _seedListings()
+            : _rows(data['listings']);
       } else {
         _seed();
+        listings = _seedListings();
       }
     }
     ready = true;
@@ -203,6 +215,7 @@ class CommunityStore extends ChangeNotifier {
           'communities': communities,
           'connections': connections,
           'messages': messages,
+          'listings': listings,
         }),
       );
     }
@@ -280,8 +293,54 @@ class CommunityStore extends ChangeNotifier {
           .where((row) => !builtIn.contains(row['id']))
           .toList();
       await _loadSocial();
+      await _loadGear();
     }
     notifyListeners();
+  }
+
+  Future<void> _loadGear() async {
+    try {
+      listings = _rows(
+        await client!
+            .from('listings')
+            .select()
+            .order('created_at', ascending: false),
+      );
+      gearAvailable = true;
+    } on PostgrestException {
+      listings = [];
+      gearAvailable = false;
+    }
+  }
+
+  List<RecordData> _seedListings() {
+    final now = DateTime.now();
+    return [
+      {
+        'id': 'gear-seed-1',
+        'owner_id': 'seed-maya',
+        'hobby_id': 'crochet',
+        'title': 'Bag of leftover worsted yarn',
+        'description':
+            'About ten partial skeins in blues and creams. Perfect for '
+            'practice squares. Free to a beginner.',
+        'kind': 'Give away',
+        'status': 'available',
+        'created_at': now.subtract(const Duration(hours: 3)).toIso8601String(),
+      },
+      {
+        'id': 'gear-seed-2',
+        'owner_id': 'seed-jules',
+        'hobby_id': 'climbing',
+        'title': 'Harness and belay device',
+        'description':
+            'Happy to lend these for a weekend if you want to try top-rope '
+            'before buying your own.',
+        'kind': 'Lend',
+        'status': 'available',
+        'created_at': now.subtract(const Duration(hours: 9)).toIso8601String(),
+      },
+    ];
   }
 
   /// Fetches only connections and messages, for polling an open chat.
@@ -466,8 +525,96 @@ class CommunityStore extends ChangeNotifier {
       communities = [];
       connections = [];
       messages = [];
+      listings = [];
     }
     notifyListeners();
+  }
+
+  // -------------------------------------------------------------------------
+  // Gear swap
+  // -------------------------------------------------------------------------
+
+  void _requireGear() {
+    _requireUser();
+    if (!gearAvailable) {
+      throw StateError('Gear swap is not set up yet. Run the gear migration.');
+    }
+  }
+
+  RecordData _listing(String id) => listings.firstWhere(
+    (l) => l['id'] == id,
+    orElse: () => throw StateError('That listing no longer exists.'),
+  );
+
+  Future<RecordData> createListing({
+    required String hobbyId,
+    required String title,
+    required String description,
+    required String kind,
+    String? photoPath,
+  }) async {
+    _requireGear();
+    final cleanTitle = title.trim();
+    final cleanDescription = description.trim();
+    if (cleanTitle.isEmpty || cleanTitle.length > 80) {
+      throw ArgumentError('Give the item a name of up to 80 characters.');
+    }
+    if (cleanDescription.length > 1000) {
+      throw ArgumentError('Keep the description under 1000 characters.');
+    }
+    if (!listingKinds.contains(kind)) {
+      throw ArgumentError('Choose trade, lend, or give away.');
+    }
+    if (!hobbies.any((h) => h.id == hobbyId)) {
+      throw ArgumentError('Choose a community for this item.');
+    }
+    final data = {
+      'owner_id': userId,
+      'hobby_id': hobbyId,
+      'title': cleanTitle,
+      'description': cleanDescription,
+      'kind': kind,
+      'photo_path': ?photoPath,
+    };
+    final RecordData row;
+    if (isCloud) {
+      row = await client!.from('listings').insert(data).select().single();
+    } else {
+      row = {
+        ...data,
+        'id': 'gear-${DateTime.now().microsecondsSinceEpoch}',
+        'status': 'available',
+        'created_at': DateTime.now().toIso8601String(),
+      };
+    }
+    listings.insert(0, row);
+    await _save();
+    return row;
+  }
+
+  Future<void> setListingClaimed(String id, bool claimed) async {
+    _requireGear();
+    final row = _listing(id);
+    if (row['owner_id'] != userId) {
+      throw StateError('Only the owner can change this listing.');
+    }
+    final status = claimed ? 'claimed' : 'available';
+    if (isCloud) {
+      await client!.from('listings').update({'status': status}).eq('id', id);
+    }
+    row['status'] = status;
+    await _save();
+  }
+
+  Future<void> deleteListing(String id) async {
+    _requireGear();
+    final row = _listing(id);
+    if (row['owner_id'] != userId) {
+      throw StateError('Only the owner can remove this listing.');
+    }
+    if (isCloud) await client!.from('listings').delete().eq('id', id);
+    listings.remove(row);
+    await _save();
   }
 
   // -------------------------------------------------------------------------

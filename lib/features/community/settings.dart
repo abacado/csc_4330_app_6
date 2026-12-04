@@ -262,7 +262,7 @@ class _AccountCard extends StatelessWidget {
             runSpacing: 10,
             children: [
               OutlinedButton(
-                onPressed: () => selectTab(context, 3),
+                onPressed: () => selectTab(context, 4),
                 child: const Text('Edit profile'),
               ),
               OutlinedButton(

@@ -8,6 +8,7 @@ import '../../routing/routes.dart';
 import '../../state/community_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/soft.dart';
+import 'gear.dart';
 import 'people.dart';
 import 'settings.dart';
 
@@ -27,7 +28,7 @@ const wideBreakpoint = 1000.0;
 bool isWide(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= wideBreakpoint;
 
-/// The selected main tab: 0 Home, 1 Communities, 2 People, 3 Profile.
+/// The selected main tab: 0 Home, 1 Communities, 2 Gear, 3 People, 4 Profile.
 final shellTab = ValueNotifier<int>(0);
 
 void selectTab(BuildContext context, int tab) {
@@ -93,6 +94,11 @@ typedef NavItem = ({String label, IconData icon, IconData selectedIcon});
 const navItems = <NavItem>[
   (label: 'Home', icon: Icons.home_outlined, selectedIcon: Icons.home_rounded),
   (label: 'Communities', icon: Icons.eco_outlined, selectedIcon: Icons.eco),
+  (
+    label: 'Gear',
+    icon: Icons.handyman_outlined,
+    selectedIcon: Icons.handyman_rounded,
+  ),
   (
     label: 'People',
     icon: Icons.people_outline_rounded,
@@ -420,10 +426,12 @@ class _SocialShellState extends State<SocialShell> {
       store: widget.store,
       tab: tab,
       onRefresh: _busy ? null : _refresh,
-      child: tab == 3
+      child: tab == 4
           ? SocialProfile(store: widget.store)
-          : tab == 2
+          : tab == 3
           ? PeoplePage(store: widget.store)
+          : tab == 2
+          ? GearPage(store: widget.store)
           : CommunityFeed(
               key: ValueKey(tab),
               store: widget.store,

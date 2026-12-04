@@ -108,6 +108,21 @@ void main() {
       await tester.tap(_nav('People'));
       await tester.pumpAndSettle();
       await _shot(tester, '$label-people-dark');
+      await tester.tap(_nav('Gear'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gear swap'), findsOneWidget);
+      await _shot(tester, '$label-gear-dark');
+      await tester.tap(find.text('List an item'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Spare hooks');
+      await tester.tap(find.text('Lend'));
+      await tester.ensureVisible(find.text('List item'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '$label-list-item-dark');
+      await tester.tap(find.text('List item'));
+      await tester.pumpAndSettle();
+      expect(store.listings.first['title'], 'Spare hooks');
+      expect(store.listings.first['kind'], 'Lend');
 
       await tester.tap(_nav('Settings'));
       await tester.pumpAndSettle();
