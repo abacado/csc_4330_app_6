@@ -86,6 +86,8 @@ void main() {
       await tester.tap(find.text('Publish post'));
       await tester.pumpAndSettle();
       expect(store.posts.first['title'], 'My first scarf');
+      await tester.ensureVisible(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Profile'));

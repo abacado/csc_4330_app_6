@@ -10,6 +10,24 @@ import '../models/hobby.dart';
 
 typedef RecordData = Map<String, dynamic>;
 
+/// How experienced a member says they are in one community.
+enum MemberLevel {
+  interested('Interested', 'Curious, has not started yet'),
+  beginner('Beginner', 'Learning the basics'),
+  novice('Novice', 'Has the basics, building confidence'),
+  experienced('Experienced', 'Comfortable, happy to answer questions'),
+  mentor('Mentor', 'Can teach and guide beginners');
+
+  const MemberLevel(this.label, this.description);
+  final String label;
+  final String description;
+
+  static MemberLevel parse(Object? value) => MemberLevel.values.firstWhere(
+    (l) => l.name == value,
+    orElse: () => MemberLevel.beginner,
+  );
+}
+
 /// Where the signed-in member stands with another member.
 enum PeerStatus { none, requested, incoming, connected }
 
@@ -248,7 +266,8 @@ class CommunityStore extends ChangeNotifier {
             .order('created_at', ascending: false)
             .limit(100),
         client!.from('community_comments').select().order('created_at'),
-        client!.from('memberships').select().eq('user_id', userId!),
+        // Everyone's memberships, so levels show next to their posts.
+        client!.from('memberships').select(),
         // The original schema has a name but no creation timestamp.
         client!.from('hobbies').select().order('name'),
       ]);
@@ -316,7 +335,40 @@ class CommunityStore extends ChangeNotifier {
     memberships.removeWhere(
       (m) => m['user_id'] == userId && m['hobby_id'] == hobbyId,
     );
-    if (value) memberships.add({'user_id': userId, 'hobby_id': hobbyId});
+    if (value) {
+      memberships.add({
+        'user_id': userId,
+        'hobby_id': hobbyId,
+        'level': MemberLevel.beginner.name,
+      });
+    }
+    await _save();
+  }
+
+  /// A member's level in a community, or null if they have not joined it.
+  MemberLevel? levelOf(String memberId, String hobbyId) {
+    for (final m in memberships) {
+      if (m['user_id'] == memberId && m['hobby_id'] == hobbyId) {
+        return MemberLevel.parse(m['level']);
+      }
+    }
+    return null;
+  }
+
+  Future<void> setLevel(String hobbyId, MemberLevel level) async {
+    _requireUser();
+    final row = memberships.firstWhere(
+      (m) => m['user_id'] == userId && m['hobby_id'] == hobbyId,
+      orElse: () => throw StateError('Join this community to set your level.'),
+    );
+    if (isCloud) {
+      await client!
+          .from('memberships')
+          .update({'level': level.name})
+          .eq('user_id', userId!)
+          .eq('hobby_id', hobbyId);
+    }
+    row['level'] = level.name;
     await _save();
   }
 

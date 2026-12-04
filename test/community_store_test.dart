@@ -174,4 +174,27 @@ void main() {
       throwsStateError,
     );
   });
+
+  test('members set their own level in each community they join', () async {
+    final store = CommunityStore(persistDemo: false);
+    addTearDown(store.dispose);
+    await store.initialize();
+    await store.enterDemo('Abigail');
+    expect(store.levelOf('demo-abigail', 'crochet'), isNull);
+    await expectLater(
+      store.setLevel('crochet', MemberLevel.mentor),
+      throwsStateError,
+    );
+    await store.join('crochet', true);
+    expect(store.levelOf('demo-abigail', 'crochet'), MemberLevel.beginner);
+    await store.setLevel('crochet', MemberLevel.experienced);
+    await store.join('hiking', true);
+    expect(store.levelOf('demo-abigail', 'crochet'), MemberLevel.experienced);
+    expect(store.levelOf('demo-abigail', 'hiking'), MemberLevel.beginner);
+
+    // Other members see the level next to Abigail's name.
+    await store.signOut();
+    await store.enterDemo('Jordan');
+    expect(store.levelOf('demo-abigail', 'crochet'), MemberLevel.experienced);
+  });
 }

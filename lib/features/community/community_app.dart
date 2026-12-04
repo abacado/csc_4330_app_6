@@ -278,9 +278,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 onPressed: _busy ? null : _submit,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(label),
-                  ],
+                  children: [Text(label)],
                 ),
               ),
               if (cloud) ...[
@@ -1018,6 +1016,18 @@ class _CommunityFeedState extends State<CommunityFeed> {
                 onPressed: _busy ? null : () => _toggleJoin(hobby),
                 child: Text(joined ? 'Leave community' : 'Join community'),
               ),
+              if (joined)
+                FilledButton.icon(
+                  style: pillStyle(
+                    background: ink.withValues(alpha: 0.14),
+                    foreground: ink,
+                  ),
+                  onPressed: () => pickLevel(context, store, hobby),
+                  icon: const Icon(Icons.signal_cellular_alt_rounded, size: 18),
+                  label: Text(
+                    'Your level: ${store.levelOf(store.userId!, hobby.id)?.label ?? 'Beginner'}',
+                  ),
+                ),
             ],
           ),
         ),
@@ -1036,7 +1046,8 @@ class _CommunityFeedState extends State<CommunityFeed> {
     return WaveBanner(
       eyebrow: 'Hello, ${store.name}',
       title: 'Something good\nis growing here.',
-      subtitle: 'Share a project, ask a question, or find someone to practice with.',
+      subtitle:
+          'Share a project, ask a question, or find someone to practice with.',
       titleSize: wide ? 56 : 38,
       padding: EdgeInsets.fromLTRB(wide ? 32 : 20, 28, 20, 22),
     );
@@ -1476,6 +1487,7 @@ class PostCard extends StatelessWidget {
     final kind = '${post['kind']}';
     final (kindBg, kindFg) = kindColors(kind);
     final author = store.author(post['author_id']);
+    final level = store.levelOf('${post['author_id']}', '${post['hobby_id']}');
     final created = DateTime.tryParse('${post['created_at'] ?? ''}');
     final replies = store.replies(post['id']).length;
     return SoftCard(
@@ -1528,6 +1540,14 @@ class PostCard extends StatelessWidget {
                   TextSpan(
                     text: author,
                     children: [
+                      if (level != null)
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: LevelTag(level),
+                          ),
+                        ),
                       if (created != null)
                         TextSpan(
                           text: '  ${timeAgo(created.toLocal())}',
@@ -1545,6 +1565,7 @@ class PostCard extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               Icon(
                 Icons.chat_bubble_outline_rounded,
                 size: 15,
@@ -1807,6 +1828,10 @@ class _PostDetailState extends State<PostDetail> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _ReplyBubble(
+                      level: store.levelOf(
+                        '${reply['author_id']}',
+                        '${widget.post['hobby_id']}',
+                      ),
                       author: store.author(reply['author_id']),
                       body: '${reply['body']}',
                       mine: reply['author_id'] == store.userId,
@@ -1871,12 +1896,14 @@ class _PostDetailState extends State<PostDetail> {
 
 class _ReplyBubble extends StatelessWidget {
   const _ReplyBubble({
+    this.level,
     required this.author,
     required this.body,
     required this.mine,
   });
   final String author, body;
   final bool mine;
+  final MemberLevel? level;
 
   @override
   Widget build(BuildContext context) {
@@ -1904,13 +1931,20 @@ class _ReplyBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  author,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: avatarInk,
-                  ),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      author,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: avatarInk,
+                      ),
+                    ),
+                    ?level == null ? null : LevelTag(level!),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(body),
@@ -2467,4 +2501,86 @@ class _PickerCircle extends StatelessWidget {
       ),
     ),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Experience levels
+// ---------------------------------------------------------------------------
+
+/// A member's self-chosen level in one community.
+class LevelTag extends StatelessWidget {
+  const LevelTag(this.level, {super.key});
+  final MemberLevel level;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: level.description,
+    child: PillTag(
+      level.label,
+      height: 20,
+      color: level.index >= MemberLevel.experienced.index
+          ? AppColors.marigold.withValues(alpha: AppColors.isDark ? 0.25 : 0.3)
+          : AppColors.powderLight,
+      textColor: level.index >= MemberLevel.experienced.index
+          ? (AppColors.isDark ? AppColors.marigold : AppColors.onMarigold)
+          : AppColors.powderInk,
+    ),
+  );
+}
+
+Future<void> pickLevel(
+  BuildContext context,
+  CommunityStore store,
+  Hobby hobby,
+) async {
+  final current = store.levelOf(store.userId!, hobby.id);
+  final picked = await showModalBottomSheet<MemberLevel>(
+    context: context,
+    builder: (context) {
+      final text = Theme.of(context).textTheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Your level in ${hobby.name}', style: text.titleLarge),
+              const SizedBox(height: 4),
+              Text(
+                'Shown next to your posts and replies in this community.',
+                style: text.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              for (final level in MemberLevel.values)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  selected: level == current,
+                  selectedTileColor: AppColors.sage,
+                  selectedColor: AppColors.ink,
+                  title: Text(
+                    level.label,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(level.description),
+                  trailing: level == current
+                      ? Icon(Icons.check_rounded, color: AppColors.moss)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(level),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (picked == null || picked == current) return;
+  try {
+    await store.setLevel(hobby.id, picked);
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+  }
 }
