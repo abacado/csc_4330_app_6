@@ -49,7 +49,7 @@ for reference but are not linked into the community MVP.
    Existing communities can load before that migration. Run it before members
    start or edit their own communities in the connected app.
    Finally run `supabase/migrations/202612040001_more_hobbies.sql`, which adds
-   eight more built-in communities. Without it, joining a new one fails.
+   sixteen more built-in communities. Without it, joining a new one fails.
    Then run `supabase/migrations/202612040002_connections_messages.sql` for
    connection requests and private messages. Until it runs, the People tab
    shows a setup notice and the rest of the app keeps working.
@@ -83,7 +83,7 @@ replace both placeholders before using the Supabase launch option.
 
 - The app offers Sign in / Create account and no longer shows LOCAL DEMO.
 - Table Editor shows `hobbies`, `profiles`, `memberships`, `community_posts`,
-  and `community_comments`. The hobbies table has sixteen entries after running `202612040001_more_hobbies.sql`.
+  and `community_comments`. The hobbies table has 24 entries after running `202612040001_more_hobbies.sql`.
 - After registration, Authentication > Users shows the account and `profiles`
   contains its display name. Do not manually add passwords to any table.
 - Joining a hobby creates a membership; publishing and replying create rows

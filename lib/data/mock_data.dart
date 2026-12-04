@@ -408,6 +408,206 @@ abstract final class MockData {
         ),
       ],
     ),
+    Hobby(
+      id: 'chess',
+      name: 'Chess',
+      tagline: 'Sixty-four squares, endless ideas',
+      icon: Icons.extension_outlined,
+      tint: Color(0xFF4F6A85),
+      basics: [
+        GuideStep(
+          'Learn how each piece moves',
+          'Spend a session just moving pieces around an empty board until it feels automatic.',
+        ),
+        GuideStep(
+          'Control the center',
+          'Early moves that claim the middle squares give your pieces room to work.',
+        ),
+        GuideStep(
+          'Check every capture',
+          'Before each move, look for checks, captures, and threats, for you and for your opponent.',
+        ),
+        GuideStep(
+          'Review your games',
+          'Replay losses with an engine or a friend to find the move where things went wrong.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'fishing',
+      name: 'Fishing',
+      tagline: 'Patience, tackle, and tall tales',
+      icon: Icons.phishing_outlined,
+      tint: Color(0xFF3F7C80),
+      basics: [
+        GuideStep(
+          'Get a license',
+          'Most places require a fishing license. Check local rules on seasons and size limits.',
+        ),
+        GuideStep(
+          'Start with a simple setup',
+          'A spinning rod, light line, hooks, and a bobber will catch most freshwater fish.',
+        ),
+        GuideStep(
+          'Learn one good knot',
+          'The improved clinch knot holds hooks and lures securely.',
+        ),
+        GuideStep(
+          'Fish early or late',
+          'Fish feed most actively around sunrise and sunset.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'cycling',
+      name: 'Cycling',
+      tagline: 'Two wheels and the open road',
+      icon: Icons.directions_bike_rounded,
+      tint: Color(0xFF4E7A4F),
+      basics: [
+        GuideStep(
+          'Get the fit right',
+          'A properly adjusted seat height prevents knee pain. Most bike shops will help.',
+        ),
+        GuideStep(
+          'Always wear a helmet',
+          'And add front and rear lights if you ride near dusk.',
+        ),
+        GuideStep(
+          'Learn basic repairs',
+          'Fixing a flat tube on the roadside is the most useful skill a cyclist can have.',
+        ),
+        GuideStep(
+          'Build distance slowly',
+          'Add a few miles each week and keep one easy ride for recovery.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'knitting',
+      name: 'Knitting',
+      tagline: 'Two needles, one cozy result',
+      icon: Icons.checkroom_outlined,
+      tint: Color(0xFFB0577A),
+      basics: [
+        GuideStep(
+          'Choose wooden needles',
+          'Wood grips the yarn a little, so stitches are less likely to slip off.',
+        ),
+        GuideStep(
+          'Learn the knit stitch',
+          'Knit every row to make garter stitch, the easiest fabric to start with.',
+        ),
+        GuideStep(
+          'Add the purl stitch',
+          'Alternating knit and purl rows gives you smooth stockinette fabric.',
+        ),
+        GuideStep(
+          'Make a scarf',
+          'A scarf is long enough to practice tension without needing any shaping.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'birding',
+      name: 'Birdwatching',
+      tagline: 'Binoculars up, phone on silent',
+      icon: Icons.forest_outlined,
+      tint: Color(0xFF8A6A4A),
+      basics: [
+        GuideStep(
+          'Start in your backyard',
+          'A feeder brings birds to you and lets you learn the common species first.',
+        ),
+        GuideStep(
+          'Use an ID app',
+          'Apps that identify birds by photo or song make learning much faster.',
+        ),
+        GuideStep(
+          'Get decent binoculars',
+          '8x42 binoculars are bright and steady enough for most birding.',
+        ),
+        GuideStep(
+          'Keep a life list',
+          'Writing down each new species turns every walk into a small treasure hunt.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'skateboarding',
+      name: 'Skateboarding',
+      tagline: 'Fall down, get up, roll again',
+      icon: Icons.skateboarding,
+      tint: Color(0xFFB8643F),
+      basics: [
+        GuideStep(
+          'Wear protection',
+          'A helmet and wrist guards make the early falls much less painful.',
+        ),
+        GuideStep(
+          'Find your stance',
+          'Regular (left foot forward) or goofy. Whichever feels natural is right.',
+        ),
+        GuideStep(
+          'Learn to push and stop',
+          'Get comfortable cruising and braking before trying any tricks.',
+        ),
+        GuideStep(
+          'Practice the ollie',
+          'The ollie is the foundation for almost every other trick.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'languages',
+      name: 'Language learning',
+      tagline: 'One new word at a time',
+      icon: Icons.translate_rounded,
+      tint: Color(0xFF6B5288),
+      basics: [
+        GuideStep(
+          'Practice a little daily',
+          'Fifteen minutes every day beats two hours once a week.',
+        ),
+        GuideStep(
+          'Learn high-frequency words',
+          'The most common thousand words cover most everyday conversation.',
+        ),
+        GuideStep(
+          'Speak early',
+          'Find a conversation partner or tutor even when you only know a few phrases.',
+        ),
+        GuideStep(
+          'Consume real media',
+          'Shows, music, and podcasts in your target language train your ear.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'singing',
+      name: 'Singing',
+      tagline: 'Find your voice and use it',
+      icon: Icons.mic_none_rounded,
+      tint: Color(0xFFC08A2E),
+      basics: [
+        GuideStep(
+          'Warm up first',
+          'Humming and lip trills prepare your voice and prevent strain.',
+        ),
+        GuideStep(
+          'Breathe from your diaphragm',
+          'Deep, low breaths give you more control and longer phrases.',
+        ),
+        GuideStep(
+          'Record yourself',
+          'You hear yourself differently while singing. Recordings show what to work on.',
+        ),
+        GuideStep(
+          'Stay hydrated and rest',
+          'Your voice is a muscle. Drink water and stop if it hurts.',
+        ),
+      ],
+    ),
   ];
 
   static Hobby hobbyById(String id) => hobbies.firstWhere((h) => h.id == id);

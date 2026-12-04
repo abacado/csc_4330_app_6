@@ -25,7 +25,7 @@ and teammate handoff notes. No custom server is required.
 ## Current features
 
 - Dark forest/soil theme with sprout-green accents and sharp card edges.
-- Browse, search, join, and leave sixteen hobby communities.
+- Browse, search, join, and leave 24 hobby communities.
 - Community feed with all-community and joined-community views.
 - Publish projects, questions, and meetup suggestions as text posts.
 - Read and add replies; profile display name and bio editing.
