@@ -44,6 +44,8 @@ for reference but are not linked into the community MVP.
    Projects set up before this file existed only need to run this second script.
    Existing communities can load before that migration. Run it before members
    start or edit their own communities in the connected app.
+   Finally run `supabase/migrations/202612040001_more_hobbies.sql`, which adds
+   eight more built-in communities. Without it, joining a new one fails.
 3. From the project Connect dialog or API settings, copy the project URL and
    publishable key (the legacy anon key also works). Never use a secret or
    service-role key in Flutter or in GitHub build variables.
@@ -74,7 +76,7 @@ replace both placeholders before using the Supabase launch option.
 
 - The app offers Sign in / Create account and no longer shows LOCAL DEMO.
 - Table Editor shows `hobbies`, `profiles`, `memberships`, `community_posts`,
-  and `community_comments`. The hobbies table has eight entries.
+  and `community_comments`. The hobbies table has sixteen entries after running `202612040001_more_hobbies.sql`.
 - After registration, Authentication > Users shows the account and `profiles`
   contains its display name. Do not manually add passwords to any table.
 - Joining a hobby creates a membership; publishing and replying create rows

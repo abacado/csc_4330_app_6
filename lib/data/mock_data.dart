@@ -208,6 +208,206 @@ abstract final class MockData {
         ),
       ],
     ),
+    Hobby(
+      id: 'hiking',
+      name: 'Hiking',
+      tagline: 'Trails, views, and muddy boots',
+      icon: Icons.hiking_outlined,
+      tint: Color(0xFF4E7A4F),
+      basics: [
+        GuideStep(
+          'Start short and flat',
+          'Pick a well-marked trail under five miles with little elevation gain, then build up.',
+        ),
+        GuideStep(
+          'Pack the essentials',
+          'Water, snacks, a layer, a light, and a charged phone with an offline map, even on short hikes.',
+        ),
+        GuideStep(
+          'Tell someone your plan',
+          'Share your trailhead and expected return time before you head out.',
+        ),
+        GuideStep(
+          'Leave no trace',
+          'Stay on the trail and pack out everything you bring in.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'yoga',
+      name: 'Yoga',
+      tagline: 'Breathe, stretch, repeat',
+      icon: Icons.self_improvement_outlined,
+      tint: Color(0xFF6B5288),
+      basics: [
+        GuideStep(
+          'Take a beginner class',
+          'An instructor can correct your alignment early, before habits set in.',
+        ),
+        GuideStep(
+          'Learn the foundational poses',
+          'Mountain, downward dog, child\'s pose, and warrior I appear in almost every flow.',
+        ),
+        GuideStep(
+          'Breath leads movement',
+          'Move on the inhale or exhale. If you are holding your breath, ease off.',
+        ),
+        GuideStep(
+          'Use props freely',
+          'Blocks and straps are not cheating; they let you hold good form while flexibility grows.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'basketball',
+      name: 'Pickup basketball',
+      tagline: 'Next game, winners stay on',
+      icon: Icons.sports_basketball_outlined,
+      tint: Color(0xFFB8643F),
+      basics: [
+        GuideStep(
+          'Learn court etiquette',
+          'Call "next", play make-it-take-it if that is the local rule, and call your own fouls.',
+        ),
+        GuideStep(
+          'Work on form shooting',
+          'Start close to the rim with one hand and move back as your form stays consistent.',
+        ),
+        GuideStep(
+          'Dribble with both hands',
+          'Spend a few minutes each session on your weak hand. It pays off fast.',
+        ),
+        GuideStep(
+          'Play defense',
+          'Effort on defense is the quickest way to earn a spot on a pickup team.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'cooking',
+      name: 'Home cooking',
+      tagline: 'Good food, made from scratch',
+      icon: Icons.restaurant_outlined,
+      tint: Color(0xFFC08A2E),
+      basics: [
+        GuideStep(
+          'Learn knife basics',
+          'A sharp chef\'s knife and the claw grip make prep faster and safer.',
+        ),
+        GuideStep(
+          'Season as you go',
+          'Taste at each stage and add salt in small amounts rather than all at the end.',
+        ),
+        GuideStep(
+          'Master a few dishes',
+          'Pick three meals you love and cook them until you no longer need the recipe.',
+        ),
+        GuideStep(
+          'Mise en place',
+          'Prep and measure everything before the heat goes on.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'books',
+      name: 'Book club',
+      tagline: 'One chapter at a time',
+      icon: Icons.menu_book_outlined,
+      tint: Color(0xFF3F7C80),
+      basics: [
+        GuideStep(
+          'Pick an approachable first book',
+          'Choose something under 350 pages so everyone can finish it.',
+        ),
+        GuideStep(
+          'Set a reading pace',
+          'Agree on chapters per week so discussions stay spoiler-free.',
+        ),
+        GuideStep(
+          'Bring a question',
+          'Come to each meeting with one passage or question that stuck with you.',
+        ),
+        GuideStep(
+          'Rotate who picks',
+          'Taking turns choosing books keeps the list varied.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'gaming',
+      name: 'Board games',
+      tagline: 'Roll dice, trade sheep, make friends',
+      icon: Icons.casino_outlined,
+      tint: Color(0xFFB0577A),
+      basics: [
+        GuideStep(
+          'Start with gateway games',
+          'Games with short rules and quick turns are easiest to teach new players.',
+        ),
+        GuideStep(
+          'Teach before you play',
+          'Explain the goal first, then how a turn works, then the edge cases.',
+        ),
+        GuideStep(
+          'Find a game night',
+          'Local game stores often host open nights where you can try games before buying.',
+        ),
+        GuideStep(
+          'Sleeve your favorites',
+          'Card sleeves keep often-played games looking new.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'coding',
+      name: 'Hobby coding',
+      tagline: 'Side projects and small wins',
+      icon: Icons.code_rounded,
+      tint: Color(0xFF4F6A85),
+      basics: [
+        GuideStep(
+          'Pick one language',
+          'Python or JavaScript have huge beginner communities and run anywhere.',
+        ),
+        GuideStep(
+          'Build something tiny',
+          'A to-do list, a dice roller, or a bot teaches more than another tutorial.',
+        ),
+        GuideStep(
+          'Use version control',
+          'Learn basic Git early so you can experiment without fear of losing work.',
+        ),
+        GuideStep(
+          'Read error messages',
+          'They usually tell you the file, line, and problem. Search the exact text.',
+        ),
+      ],
+    ),
+    Hobby(
+      id: 'sketching',
+      name: 'Sketching',
+      tagline: 'Pencil, paper, and practice',
+      icon: Icons.draw_outlined,
+      tint: Color(0xFF8A6A4A),
+      basics: [
+        GuideStep(
+          'Carry a small sketchbook',
+          'Drawing a little every day beats one long session a week.',
+        ),
+        GuideStep(
+          'Draw what you see',
+          'Look at your subject more than the page. Shapes first, details later.',
+        ),
+        GuideStep(
+          'Learn basic perspective',
+          'One- and two-point perspective make rooms and streets look right.',
+        ),
+        GuideStep(
+          'Share your work',
+          'Posting progress invites tips and keeps you motivated.',
+        ),
+      ],
+    ),
   ];
 
   static Hobby hobbyById(String id) => hobbies.firstWhere((h) => h.id == id);
