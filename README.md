@@ -29,10 +29,12 @@ and teammate handoff notes. No custom server is required.
 - Community feed with all-community and joined-community views.
 - Publish projects, questions, and meetup suggestions as text posts.
 - Read and add replies; profile display name and bio editing.
+- People tab: send, accept, and decline connection requests.
+- Private one-to-one messages between connected members.
 - Local demo persistence, or Supabase Auth and shared database persistence.
 - Refresh buttons and pull-to-refresh for fetching other members' changes.
 
-Photo uploads, private messaging, connection requests, event RSVPs, and moderation
+Photo uploads, event RSVPs, moderation, and push notifications
 are not implemented yet. A meetup suggestion is a post, not an event booking.
 Legacy guide/marketplace screens remain in the repository for future reuse but
 are not part of the main community navigation.
